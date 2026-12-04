@@ -35,7 +35,7 @@
 .grp2 .gv{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);background:#4ade80;color:#06301a;font:700 12px Tajawal,sans-serif;border-radius:99px;padding:1px 9px;white-space:nowrap;border:0;min-height:22px}
 .hand2.dragging .pc{transition:transform .1s}
 .hand2 .pc.nb{transform:translateY(-8px) scale(1.16);z-index:15;box-shadow:0 0 0 3px #6fd3ff,0 6px 12px rgba(0,0,0,.4)}
-.hand2 .pc.gl{transform:translateX(-9px)}.hand2 .pc.gr{transform:translateX(9px)}
+.hand2 .pc.gl{transform:translateX(-14px)}.hand2 .pc.gr{transform:translateX(14px)}
 .hinfo{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700}.hinfo span{background:rgba(0,0,0,.35);border-radius:99px;padding:3px 10px}.hinfo .ok{background:#4ade80;color:#06301a}
 .mrow{display:flex;direction:ltr}.mrow .pc+.pc{margin-left:-12px}
 .tbl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"top top top" "right mid left" "me me me";gap:8px}
@@ -122,15 +122,15 @@
     el.addEventListener('click', e => { const g = e.target.closest('[data-g]'); if (g && onGroup) onGroup(+g.dataset.g); });
     el.addEventListener('pointerdown', e => {
       const c = e.target.closest('.pc'); if (!c || !el.contains(c)) return;
-      d = { c, x0: e.clientX, y0: e.clientY, moved: false, id: +c.dataset.c, k: -1 };
+      d = { c, x0: e.clientX, y0: e.clientY, moved: false, id: +c.dataset.c, k: -1 }; KHUI.dragging = true;
       try { c.setPointerCapture(e.pointerId); } catch (x) {}
     });
     el.addEventListener('pointermove', e => {
       if (!d) return;
       const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
       if (!d.moved && Math.hypot(dx, dy) < 8) return;
-      if (!d.moved) { d.moved = true; d.c.classList.add('drag'); el.classList.add('dragging'); const w = d.c.closest('.grp2'); if (w) w.style.zIndex = 30; }
-      d.c.style.transform = `translate(${dx}px,${Math.min(-10, dy)}px) scale(1.08)`;
+      if (!d.moved) { d.moved = true; KHUI.dragging = true; d.c.classList.add('drag'); el.classList.add('dragging'); const w = d.c.closest('.grp2'); if (w) w.style.zIndex = 30; }
+      d.c.style.transform = `translate(${dx}px,${Math.min(-95, dy - 95)}px) scale(1.1)`;
       const k = slot(e.clientX); if (k === d.k) return; d.k = k;
       clear(); const others = [...el.querySelectorAll('.pc')].filter(c => c !== d.c);
       others.forEach((c, i) => c.classList.add(i < k ? 'gl' : 'gr'));
@@ -138,14 +138,15 @@
       if (others[k]) { others[k].classList.remove('gr'); others[k].classList.add('nb'); }
     });
     const end = e => {
-      if (!d) return; const x = d; d = null; clear(); el.classList.remove('dragging');
-      if (!x.moved) { onTap(x.id); return; }
+      if (!d) return; const x = d; d = null; clear(); el.classList.remove('dragging'); KHUI.dragging = false;
+      const fl = () => { if (KHUI.pending) { const f = KHUI.pending; KHUI.pending = null; f(); } };
+      if (!x.moved) { onTap(x.id); fl(); return; }
       const ids = [...el.querySelectorAll('.pc')].map(c => +c.dataset.c).filter(i => i !== x.id);
       ids.splice(x.k < 0 ? ids.length : x.k, 0, x.id); x.c.classList.remove('drag'); x.c.style.transform = '';
-      onOrder(ids);
+      onOrder(ids); fl();
     };
     el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', () => { if (d) { d.c.classList.remove('drag'); d.c.style.transform = ''; d = null; clear(); el.classList.remove('dragging'); } });
+    el.addEventListener('pointercancel', () => { KHUI.dragging = false; if (d) { d.c.classList.remove('drag'); d.c.style.transform = ''; d = null; clear(); el.classList.remove('dragging'); } if (KHUI.pending) { const f = KHUI.pending; KHUI.pending = null; f(); } });
   }
 
   // ---------- الطاولة حول اللاعبين ----------
@@ -182,5 +183,5 @@
     } catch (e) {}
   }
 
-  window.KHUI = { card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
+  window.KHUI = { dragging: false, pending: null, card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
 })();

@@ -51,7 +51,7 @@
       case 'room': room = m; if (!m.started) roomView(); break;
       case 'state':
         if (V && V.round !== m.v.round) { sel.clear(); selMeld = null; order = []; }
-        V = m.v; if (V.turn !== V.me) { sel.clear(); }
+        V = m.v; { const ids = new Set(V.hand.map(c => c.id)); sel.forEach(id => { if (!ids.has(id)) sel.delete(id); }); }
         if (V.fx && sfx[V.fx]) sfx[V.fx]();
         gameView(); break;
       case 'say': say(m); break;
@@ -120,7 +120,7 @@
   let order = [];
   const val = g => { let s = 0; g.forEach(c => { s += c.j ? 0 : c.r === 1 ? 11 : c.r >= 11 ? 10 : c.r; }); return s; };
   function gameView() {
-    if (!V) return; $('#oreacts').hidden = false;
+    if (!V) return; if (KHUI.dragging) { KHUI.pending = gameView; return; } $('#oreacts').hidden = false;
     const P = V.players, mi = V.me, end = V.phase === 'end', my = V.turn === mi && !end, cur = P[V.turn];
     const draw = my && V.phase === 'draw', meP = P[mi];
     if (!order.length) order = KHUI.sorted(V.hand, sortBy);
