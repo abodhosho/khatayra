@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.abodhosho.khatayra",
+        "sha256_cert_fingerprints": ["F3:EA:4F:33:F3:15:97:6C:55:48:C5:03:75:8E:5E:9C:C9:59:FC:17:81:2E:89:29:18:80:8E:80:AD:EA:C4:67"]
+      }
+    }]

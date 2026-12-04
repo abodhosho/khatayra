@@ -20,6 +20,12 @@ const cache = new Map();
 function serve(req, res) {
   let u = decodeURIComponent((req.url || '/').split('?')[0]);
   if (u === '/healthz') { res.writeHead(200); return res.end('ok'); }
+  if (u === '/.well-known/assetlinks.json') { // لحتى يفتح تطبيق أندرويد بشاشة كاملة من غير شريط المتصفح
+    return fs.readFile(path.join(__dirname, 'assetlinks.json'), (err, buf) => {
+      if (err) { res.writeHead(404); return res.end('[]'); }
+      res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(buf);
+    });
+  }
   if (u === '/config.js') {
     res.writeHead(200, { 'Content-Type': TYPES['.js'], 'Cache-Control': 'no-cache' });
     return res.end(`window.KH_CFG=${JSON.stringify({ googleClientId: GOOGLE_CLIENT_ID, online: true })};`);

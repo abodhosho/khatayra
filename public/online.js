@@ -123,7 +123,7 @@
       ${room.host ? '<button class="obtn" id="ostart">ابدأ اللعب</button><p class="omute small">الأماكن الفاضية بيكمّلها الختايرة 🤖</p>' : '<p class="omute center">ناطرين صاحب الطاولة يبلّش…</p>'}
       <button class="obtn ghost" id="oleave">اطلع من الطاولة</button></div>`;
     $('#ocopy').onclick = () => { navigator.clipboard.writeText(link).then(() => toast('انسخ الرابط ✓'), () => toast(link)); };
-    if ($('#ostart')) $('#ostart').onclick = () => send({ t: 'start' });
+    if ($('#ostart')) $('#ostart').onclick = () => { KHUI.landscape(true); send({ t: 'start' }); };
     $('#oleave').onclick = () => send({ t: 'leave' });
   }
 

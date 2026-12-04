@@ -74,6 +74,34 @@
 .ksum{background:rgba(0,0,0,.4);border-radius:12px;padding:8px 12px;font-weight:700;white-space:nowrap}.ksum b{color:#f5c542}.ksum.ok b{color:#4ade80}
 .kgo{flex:1;min-height:50px;border-radius:14px;font:700 20px Lalezar,Tajawal,sans-serif;background:linear-gradient(#e2b64a,#b8892a);color:#2b1d05;box-shadow:0 5px 0 #7d5b14}
 .kgo:disabled{opacity:.45}
+
+.rbtn,.rotb{display:none}
+body.kwide .rotb{position:fixed;top:10px;left:10px;z-index:46;display:flex;align-items:center;gap:6px;background:#f5c542;color:#1b2a1f;font:700 14px Tajawal,sans-serif;border-radius:99px;padding:8px 14px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+@media (orientation:landscape){body.kwide .rotb{display:none}}
+@media (orientation:landscape) and (max-height:520px){
+ body.kwide .wrap{padding:4px 8px 6px;max-width:none}
+ body.kwide .bar{position:fixed;top:6px;left:6px;z-index:40;margin:0}body.kwide .bar h2{display:none}body.kwide .back{width:36px;height:36px;font-size:18px}
+ body.kwide .onet{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:41}
+ body.kwide .kfelt{min-height:0;padding:6px;border-width:4px;margin-top:0}
+ body.kwide .tbl{gap:4px;grid-template-areas:"right top left" "right mid left" "me me me";grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr)}
+ body.kwide .tbl.two{grid-template-areas:"top top top" "mid mid mid" "me me me"}body.kwide .tbl.three{grid-template-areas:"right mid left" "right mid left" "me me me"}
+ body.kwide .tmid{flex-direction:row;gap:10px}body.kwide .tmid .dd{gap:6px}
+ body.kwide .tzm .none{display:none}body.kwide .tzh{font-size:11px}body.kwide .tzh .sc{font-size:14px}
+ body.kwide .hand2{min-height:0!important;padding:12px 4px 2px}
+ body.kwide .kme{margin:3px 0 0;gap:4px}body.kwide .kme .ksort{padding:0 8px;min-height:26px;font-size:12px}body.kwide .hinfo span{padding:1px 8px}
+ body.kwide .kfelt{max-height:calc(100vh - 150px);overflow:auto}
+ body.kwide .kbar{position:fixed;right:12px;bottom:calc(var(--hh,100px) + 10px);z-index:38;width:260px;margin:0}body.kwide .ksum{padding:6px 10px;font-size:13px}
+ body.kwide .kpend{position:fixed;left:12px;bottom:calc(var(--hh,100px) + 10px);z-index:38;max-width:45vw}
+ body.kwide .tbl{gap:5px}body.kwide .tz{min-height:0;padding:3px 5px}body.kwide .tzh{margin-bottom:2px}
+ body.kwide .tmid .pback,body.kwide .tmid .pempty{width:42px}body.kwide .tmid .pc.big{--w:42px}
+ body.kwide .kst{font-size:12px;margin:1px 0}body.kwide .kmsg{min-height:0;font-size:12px}
+ body.kwide #reacts,body.kwide #oreacts{display:none!important}
+ body.kwide.showr #reacts,body.kwide.showr #oreacts{display:grid!important;position:fixed;bottom:8px;left:60px;right:8px;z-index:45;background:rgba(0,0,0,.88);padding:8px;border-radius:14px;grid-template-columns:repeat(8,minmax(0,1fr))}
+ body.kwide .rbtn{display:grid;place-items:center;position:fixed;bottom:10px;left:8px;z-index:46;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.6);font-size:24px}
+ body.kwide .kme{margin-top:2px}body.kwide .hinfo{font-size:12px}body.kwide .ksort{min-height:30px}
+ body.kwide .hand2{padding-top:14px}
+ body.kwide .kbar{margin-top:4px}body.kwide .kgo{min-height:40px;font-size:17px}
+}
 @media(max-width:420px){.tbl{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}.tz-r .tzm,.tz-l .tzm{gap:4px}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -131,10 +159,10 @@
   function fit(el) { // بيراكب الورق حسب عرض الشاشة
     if (!el) return;
     const n = el.querySelectorAll('.pc').length; if (!n) return;
-    const W = el.clientWidth - 8 - el.querySelectorAll('.grp2').length * 10, cap = W > 700 ? 92 : 64, w = Math.min(cap, Math.max(46, W > 700 ? W / (1 + (n - 1) * .66) : W / 7.2));
+    const W = el.clientWidth - 8 - el.querySelectorAll('.grp2').length * 10, cap = Math.min(W > 700 ? 92 : 64, innerHeight < 520 ? innerHeight * .15 : 99), w = Math.min(cap, Math.max(46, W > 700 ? W / (1 + (n - 1) * .66) : W / 7.2));
     el.style.setProperty('--hw', w + 'px');
     const ov = n > 1 ? Math.max(0, (n * w - W) / (n - 1)) : 0;
-    el.style.setProperty('--ov', Math.min(ov, w * .68) + 'px'); el.style.minHeight = (w * 1.44 + 50) + 'px';
+    el.style.setProperty('--ov', Math.min(ov, w * .68) + 'px'); el.style.minHeight = (w * 1.44 + 50) + 'px'; document.body.style.setProperty('--hh', (w * 1.44 + 18) + 'px');
   }
   // سحب الورق لترتيبه: onTap(id) للتنقاية، onOrder(ids) لما يتغيّر الترتيب
   function bindHand(el, onTap, onOrder, onGroup, onDouble, onDrop, canDrop) {
@@ -296,5 +324,28 @@
     } catch (e) {}
   }
 
-  window.KHUI = { dragging: false, pending: null, rects, flip, deal, fly, arrive, diff, card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
+  // اللعب بالعرض: شاشة كاملة وقلب الشاشة
+  async function landscape(on) {
+    try {
+      if (on) {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+        if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+      } else {
+        if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+        if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+      }
+    } catch (e) {}
+  }
+  function chrome() {
+    if (document.querySelector('.rbtn')) return;
+    const r = document.createElement('button'); r.className = 'rbtn'; r.setAttribute('aria-label', 'الإيموجيات'); r.textContent = '😀';
+    r.onclick = () => document.body.classList.toggle('showr');
+    const t = document.createElement('button'); t.className = 'rotb'; t.innerHTML = '🔄 العب بالعرض';
+    t.onclick = () => landscape(true);
+    document.body.append(r, t);
+    document.addEventListener('click', e => { if (e.target.closest('#reacts button,#oreacts button')) document.body.classList.remove('showr'); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', chrome); else chrome();
+
+  window.KHUI = { landscape, dragging: false, pending: null, rects, flip, deal, fly, arrive, diff, card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
 })();

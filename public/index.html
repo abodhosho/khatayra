@@ -246,7 +246,7 @@ function botSay(list){ if(mode==='bot') setTimeout(()=>say(pick(list),'top','أ�
 
 function open(id,fromHash){game=id;document.body.classList.toggle('kwide',id==='konkan');if(!fromHash&&location.hash!=='#'+id)location.hash=id;$('#home').hidden=true;$('#game').hidden=false;$('#gtitle').textContent={xo:'إكس أو',chess:'شطرنج',konkan:'كونكان'}[id];$('#undo').hidden=id==='xo';
  const isK=id==='konkan';$('.seg').hidden=isK;$('.players').hidden=isK;$('.acts').hidden=isK;$('#status').hidden=isK;$('#board').onclick=null;if(isK)K=null;newRound();scrollTo(0,0)}
-function goHome(){document.body.classList.remove('kwide');$('#game').hidden=true;$('#onl').hidden=true;$('#home').hidden=false;K=null;window.KHOnline&&KHOnline.close()}
+function goHome(){document.body.classList.remove('kwide');KHUI.landscape(false);$('#game').hidden=true;$('#onl').hidden=true;$('#home').hidden=false;K=null;window.KHOnline&&KHOnline.close()}
 function openOnline(fromHash){document.body.classList.add('kwide');if(!fromHash&&location.hash!=='#online')location.hash='online';$('#home').hidden=true;$('#game').hidden=true;$('#onl').hidden=false;window.KHOnline&&KHOnline.open();scrollTo(0,0)}
 window.KHOpenOnline=()=>openOnline();
 $('#oback').onclick=()=>{if(location.hash)history.back();else goHome()};
@@ -394,7 +394,7 @@ function konSetup(){
  <p style="margin:16px 0 6px;font-weight:700">بالأربعة:</p><div class="seg">${[[1,'شركاء (2 ضد 2)'],[0,'يهودية (كل واحد لحالو)']].map(m=>`<button data-pairs="${m[0]}" aria-pressed="${kPairs===!!m[0]}">${m[1]}</button>`).join('')}</div>
  <p class="krules"><b>القواعد:</b> شدّتين + 2 جوكر. كل لاعب 14 ورقة واللي بيبلّش 15 وبيرمي. النزلة: 3 أو 4 من نفس الرقم بأشكال مختلفة، أو 3 متتاليات وأكتر من نفس الشكل. ${kMin===71?'<b>المحبوسة: أول نزلة 71 وفوق، والخصم لازم ينزل أكتر من أعلى نزلة (نزلت 80 ← لازم 81). اللي بيتخطّاها بيفكّ شريكه فبينزل بـ51، وبيرجع الفريق التاني محبوس فوق الرقم الجديد.</b> بالشركاء: أنت وأبو عبدو فريق، وبالمحبوسة الشريك بيفكّ شريكه.':'<b>أول نزلة لازم مجموعها 51 وفوق.</b>'} ورقة الأرض: اللي نازل بياخدها عادي، واللي لسا ما نزل لازم ينزّلها بنفس الدور مع النزلة الأولى. واللي بإيده ورقة وحدة ما بيقدر ياخد من الأرض. بعد ما تنزل بتقدر تضيف عأي نزلة عالطاولة. اللي بيخلّص ورقه بيربح، والباقي بينحسب عليهن ورقهن، واللي ما نزل عليه 100. <b>اللعبة بتخلص لما حدا يوصل ${kMin===71?771:551}، والأقل نقاط بيربح.</b></p></div>`;
  $('#board').onclick=e=>{const m=e.target.closest('[data-min]');if(m){kMin=+m.dataset.min;return konSetup()}const pr=e.target.closest('[data-pairs]');if(pr){kPairs=pr.dataset.pairs==='1';return konSetup()}const b=e.target.closest('[data-n]');if(b)konStart(+b.dataset.n)}}
-function konStart(n){K={n,min:kMin,pairs:n===4&&kPairs,sortBy:'suit',players:[{name:'أنت',av:'🧑',bot:false,score:0},...KB.slice(0,n-1).map(b=>({name:b[0],av:b[1],bot:true,score:0}))],start:Math.random()*n|0};konDeal()}
+function konStart(n){KHUI.landscape(true);K={n,min:kMin,pairs:n===4&&kPairs,sortBy:'suit',players:[{name:'أنت',av:'🧑',bot:false,score:0},...KB.slice(0,n-1).map(b=>({name:b[0],av:b[1],bot:true,score:0}))],start:Math.random()*n|0};konDeal()}
 function konDeal(){const d=[];for(let k=0;k<2;k++)for(let s=0;s<4;s++)for(let r=1;r<=13;r++)d.push({id:d.length,r,s});d.push({id:104,j:true},{id:105,j:true});
  if(K.over){K.over=null;K.players.forEach(p=>p.score=0)}
  Object.assign(K,{top:null,deck:shuffle(d),disc:[],table:[],pend:[],sel:new Set(),selMeld:null,must:null,noTake:false,didMeld:false,msg:'',newId:null,id:++kid});
