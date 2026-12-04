@@ -55,6 +55,7 @@
         V = m.v; { const ids = new Set(V.hand.map(c => c.id)); sel.forEach(id => { if (!ids.has(id)) sel.delete(id); }); }
         if (V.fx && sfx[V.fx]) sfx[V.fx]();
         gameView();
+        if ((!prevV || prevV.round !== V.round) && V.phase !== 'end' && V.hand.length >= 14) KHUI.deal(V.n, V.me, $('#ohand'), 2000);
         if (!KHUI.dragging) {
           const snap = v => v && { round: v.round, counts: v.players.map(p => p.count), top: v.disc ? v.disc.id : null, topCard: v.disc, discN: v.discN || 0, thrower: null };
           const a = snap(prevV), b = snap(V);

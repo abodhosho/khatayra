@@ -400,7 +400,7 @@ function konDeal(){const d=[];for(let k=0;k<2;k++)for(let s=0;s<4;s++)for(let r=
  Object.assign(K,{top:null,deck:shuffle(d),disc:[],table:[],pend:[],sel:new Set(),selMeld:null,must:null,noTake:false,didMeld:false,msg:'',newId:null,id:++kid});
  K.players.forEach(p=>{p.hand=K.deck.splice(0,14);p.opened=false});sfx.shuffle();
  K.start=(K.start+1)%K.n;K.turn=K.start;K.players[K.turn].hand.push(K.deck.pop());K.phase='play';
- K.order=KHUI.sorted(K.players[0].hand,K.sortBy);$('#board').onclick=konClick;konRender();if(K.players[K.turn].bot)botTurn(K.players[K.turn])}
+ K.order=KHUI.sorted(K.players[0].hand,K.sortBy);$('#board').onclick=konClick;konRender();KHUI.deal(K.n,0,$('#khand'),2000);if(K.players[K.turn].bot)setTimeout(()=>botTurn(K.players[K.turn]),1500)}
 function drawDeck(p){if(!K.deck.length){if(K.disc.length<2){endRound(null);return false}const top=K.disc.pop();K.deck=shuffle(K.disc);K.disc=[top]}
  const c=K.deck.pop();p.hand.push(c);sfx.card();if(!p.bot){K.newId=c.id;sortHand(p)}return true}
 function nextTurn(){Object.assign(K,{turn:(K.turn+1)%K.n,phase:'draw',must:null,noTake:false,didMeld:false,selMeld:null,msg:'',newId:null});

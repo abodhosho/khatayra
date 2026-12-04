@@ -86,11 +86,12 @@ function tick(room) {
   const i = g.turn, p = g.players[i], seat = room.seats[i];
   const auto = p.bot || !isOnline(seat.uid);
   if (auto) {
+    const wait = Math.max(BOT_DELAY, (g.dealAt || 0) + 2600 - Date.now());
     room.timer = setTimeout(() => {
       if (room.game !== g || g.turn !== i || g.phase === 'end') return;
       if (g.phase === 'draw') { g.botDraw(i); pushState(room); room.timer = setTimeout(() => { if (room.game === g && g.turn === i && g.phase === 'play') { g.botFinish(i); pushState(room); tick(room); } }, BOT_DELAY); }
       else { g.botFinish(i); pushState(room); tick(room); }
-    }, BOT_DELAY);
+    }, wait);
   } else {
     room.deadline = Date.now() + TURN_LIMIT;
     room.timer = setTimeout(() => {
@@ -106,7 +107,7 @@ function startGame(room) {
   for (let k = 0; k < n; k++) if (!room.seats[k]) { const [name, av] = BOT_NAMES[b++ % 3]; room.seats[k] = { bot: true, name, av, uid: 'bot' + k }; }
   room.seats.length = n;
   room.game = new Konkan(room.seats.map(x => ({ name: x.name, pic: x.pic, av: x.av, bot: !!x.bot })), room.opts, o => { sayAll(room, o); });
-  pushRoom(room); pushState(room); tick(room);
+  room.game.dealAt = Date.now(); pushRoom(room); pushState(room); tick(room);
 }
 
 function leaveRoom(s) {
@@ -173,7 +174,7 @@ async function onMsg(ws, m) {
     case 'act': {
       if (!room || !room.game) return;
       const g = room.game, k = seatOf(room, s.uid);
-      if (m.a === 'again') { if (g.phase === 'end') { g.deal(); pushState(room); tick(room); } return; }
+      if (m.a === 'again') { if (g.phase === 'end') { g.deal(); g.dealAt = Date.now(); pushState(room); tick(room); } return; }
       const err = g.act(k, m);
       if (err) send(ws, { t: 'err', msg: err });
       pushState(room); tick(room); break;

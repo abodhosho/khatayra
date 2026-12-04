@@ -174,13 +174,13 @@
   function fly(c, from, to, cb, o) {
     from = R(from); const t0 = R(to); if (!from) { if (cb) cb(); return; }
     const t = t0 || { left: from.left, top: from.top - 200, width: from.width, height: from.height };
-    const w = Math.max(30, Math.min(64, from.width || 58));
+    const w = o && o.back ? 42 : Math.max(30, Math.min(64, from.width || 58));
     const wrap = document.createElement('div'); wrap.innerHTML = o && o.back ? '<span class="pback"></span>' : card(c); const g = wrap.firstChild;
     g.classList.add('pfly'); g.style.left = from.left + 'px'; g.style.top = from.top + 'px'; g.style.setProperty('--w', w + 'px'); g.style.width = w + 'px';
     document.body.appendChild(g);
     const sc = t.width && w ? Math.max(.45, Math.min(1.3, t.width / w)) : 1;
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      g.style.transform = `translate(${t.left + t.width / 2 - from.left - w / 2}px,${t.top + t.height / 2 - from.top - w * .72}px) rotate(${o && o.norot ? 0 : Math.random() * 24 - 12}deg) scale(${o && o.keep ? 1 : sc})`;
+      g.style.transform = `translate(${t.left + t.width / 2 - from.left - w / 2}px,${t.top + t.height / 2 - from.top - w * .72}px) rotate(${o && o.norot ? 0 : Math.random() * 24 - 12}deg) scale(${o && o.back && !o.keep ? .8 : o && o.keep ? (o.back ? Math.min(1.4, t.width / w) : 1) : sc})`;
     }));
     setTimeout(() => g.remove(), 360);
     if (cb) setTimeout(cb, 300);
@@ -198,6 +198,25 @@
     });
     if (now.top != null && now.top !== prev.top && now.discN > prev.discN && now.thrower != null && now.thrower !== me && now.topCard)
       fly(now.topCard, zone(now.thrower), disc);
+  }
+
+  // التوزيع: الورق بيطلع من الكومة ورقة ورقة لكل لاعب
+  function deal(n, me, handEl, ms) {
+    ms = ms || 2200;
+    const deck = document.querySelector('[data-k=deck],[data-k=draw]'); if (!deck || !handEl) return;
+    const mine = [...handEl.querySelectorAll('.pc')]; mine.forEach(c => c.style.visibility = 'hidden');
+    const rounds = Math.max(mine.length, 14), step = ms / (rounds * n);
+    let t = 0;
+    for (let r = 0; r < rounds; r++) for (let k = 0; k < n; k++) {
+      const seat = (me + 1 + k) % n;
+      setTimeout(() => {
+        const from = deck.getBoundingClientRect();
+        if (seat === me) { const el = mine[r]; if (el) fly(null, from, el, () => { el.style.visibility = ''; }, { back: true, norot: true, keep: true }); }
+        else if (r < 14) { const z = document.querySelector(`.tz[data-s="${seat}"]`); if (z) fly(null, from, z, null, { back: true }); }
+      }, t);
+      t += step;
+    }
+    setTimeout(() => mine.forEach(c => c.style.visibility = ''), t + 400);
   }
 
   // ---------- الطاولة حول اللاعبين ----------
@@ -234,5 +253,5 @@
     } catch (e) {}
   }
 
-  window.KHUI = { dragging: false, pending: null, fly, arrive, diff, card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
+  window.KHUI = { dragging: false, pending: null, deal, fly, arrive, diff, card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
 })();
