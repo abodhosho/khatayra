@@ -1,0 +1,210 @@
+// قسم الأونلاين بـ«ختايرة»: دخول، طاولات بكود، ولعب الكونكان مع ناس حقيقيين
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const SU = ['♠', '♥', '♦', '♣'], RN = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  const REACTS = [['😂', 'هههههه'], ['😎', 'مين قدّي؟'], ['🤦‍♂️', 'شو هالحركة!'], ['🐢', 'عجّل يا زلمة'], ['🔥', 'نار يا حبيبي'], ['😭', 'ظلمتني'], ['🤡', 'بلا فلسفة'], ['🫡', 'احترامي']];
+  const cfg = window.KH_CFG || null;
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+
+  let ws = null, me = null, room = null, V = null, sid = store.get('kh_sid'), sel = new Set(), selMeld = null, msg = '', sortBy = 'suit', shown = false, conn = 'off';
+  let opt = { min: 51, n: 4, pairs: true };
+  const pendingCode = (new URLSearchParams(location.search).get('t') || '').toUpperCase();
+
+  // ---------- الصوت ----------
+  let AC = null; const muted = () => store.get('kh_mute') === '1';
+  function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+  document.addEventListener('pointerdown', ac);
+  function snap(t0, vol, dur, freq) {
+    const a = ac(); if (!a || muted()) return;
+    try {
+      const n = a.sampleRate * dur | 0, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      const s = a.createBufferSource(); s.buffer = b; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = .8;
+      const g = a.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(a.destination); s.start(a.currentTime + t0);
+    } catch (e) {}
+  }
+  const sfx = {
+    card: () => snap(0, .7, .07, 3000), place: () => { snap(0, .6, .05, 1700); snap(.07, .5, .05, 2300); },
+    shuffle: () => { for (let i = 0; i < 26; i++) snap(i * .032 + Math.random() * .01, .35, .04, 1800 + Math.random() * 2400); for (let i = 0; i < 10; i++) snap(1 + i * .085, .55, .06, 2700); },
+  };
+
+  // ---------- الاتصال ----------
+  function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  function connect() {
+    if (!cfg || (ws && ws.readyState < 2)) return;
+    conn = 'connecting'; banner();
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    ws.onopen = () => { conn = 'on'; banner(); if (sid) send({ t: 'hello', sid }); else loginView(); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } handle(m); };
+    ws.onclose = () => { conn = 'off'; banner(); setTimeout(() => { if (shown || room) connect(); }, 800); };
+  }
+  function banner() { const b = $('#onet'); if (b) b.hidden = conn === 'on' || !shown; }
+
+  function handle(m) {
+    switch (m.t) {
+      case 'need-login': sid = null; store.set('kh_sid', null); me = null; loginView(); break;
+      case 'me':
+        sid = m.sid; store.set('kh_sid', sid); me = m;
+        if (!room) { if (pendingCode && !handle.joined) { handle.joined = 1; send({ t: 'join', code: pendingCode }); } else lobbyView(); }
+        break;
+      case 'room': room = m; if (!m.started) roomView(); break;
+      case 'state':
+        if (V && V.round !== m.v.round) { sel.clear(); selMeld = null; }
+        V = m.v; if (V.turn !== V.me) { sel.clear(); }
+        if (V.fx && sfx[V.fx]) sfx[V.fx]();
+        gameView(); break;
+      case 'say': say(m); break;
+      case 'err': msg = m.msg; if (V) gameView(); else toast(m.msg); break;
+      case 'left': room = null; V = null; lobbyView(); break;
+    }
+  }
+
+  // ---------- الشاشات ----------
+  const box = () => $('#obody');
+  function toast(t) { const d = document.createElement('div'); d.className = 'otoast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+  function avatar(p, big) {
+    if (p.pic) return `<img class="oav${big ? ' big' : ''}" src="${esc(p.pic)}" alt="" referrerpolicy="no-referrer">`;
+    return `<span class="oav e${big ? ' big' : ''}">${esc(p.av || (p.bot ? '🤖' : '🧑'))}</span>`;
+  }
+  function loginView() {
+    V = null; room = null; $('#oreacts').hidden = true;
+    const g = cfg && cfg.googleClientId;
+    box().innerHTML = `<div class="ocard"><p class="big">العب أونلاين 🌐</p><p class="omute">العب كونكان ومحبوسة مع رفقاتك أو مع ناس من كل مكان.</p>
+      ${g ? '<div id="gbtn" class="gbtn"></div><p class="omute small">بندخل بحساب Gmail تبعك، وما منشوف كلمة السر.</p>'
+          : `<label class="olbl" for="oname">اسمك</label><input id="oname" class="oin" maxlength="20" autocomplete="nickname" value="${esc(store.get('kh_name') || '')}"><button class="obtn" id="ogo">ادخل</button><p class="omute small">(وضع تجربة: دخول Gmail بيتفعّل لما تحط مفتاح Google بالسيرفر)</p>`}</div>`;
+    if (g) loadGoogle(); else $('#ogo').onclick = () => { const n = $('#oname').value.trim(); if (!n) return toast('اكتب اسمك'); store.set('kh_name', n); send({ t: 'auth', guest: n }); };
+  }
+  function loadGoogle() {
+    const go = () => {
+      google.accounts.id.initialize({ client_id: cfg.googleClientId, callback: r => send({ t: 'auth', google: r.credential }) });
+      google.accounts.id.renderButton($('#gbtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'ar' });
+    };
+    if (window.google && google.accounts) return go();
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = go;
+    s.onerror = () => toast('ما قدرنا نحمّل دخول Google'); document.head.appendChild(s);
+  }
+  function lobbyView() {
+    V = null; $('#oreacts').hidden = true; if (!me) return loginView();
+    const segs = (k, list) => `<div class="seg">${list.map(([v, t]) => `<button data-o="${k}" data-v="${v}" aria-pressed="${opt[k] === v}">${t}</button>`).join('')}</div>`;
+    box().innerHTML = `<div class="ome">${avatar(me)}<b>أهلين ${esc(me.name)}</b><button class="ghost sm" id="oout">خروج</button></div>
+      <div class="ocard"><p class="big">اعمل طاولة</p>
+        ${segs('min', [[51, 'كونكان 51'], [71, 'محبوسة 71']])}
+        ${segs('n', [[2, '2 لاعبين'], [3, '3'], [4, '4']])}
+        ${opt.n === 4 ? segs('pairs', [[true, 'شركاء 2 ضد 2'], [false, 'يهودية']]) : ''}
+        <button class="obtn" id="ocreate">اعمل طاولة وادعي رفقاتك</button></div>
+      <div class="ocard"><p class="big">انضم لطاولة</p><label class="olbl" for="ocode">كود الطاولة</label>
+        <input id="ocode" class="oin code" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="مثلاً K7MPQ"><button class="obtn" id="ojoin">انضم</button></div>`;
+    box().querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const k = b.dataset.o, v = b.dataset.v; opt[k] = k === 'pairs' ? v === 'true' : +v; lobbyView(); });
+    $('#ocreate').onclick = () => send({ t: 'create', ...opt });
+    $('#ojoin').onclick = () => { const c = $('#ocode').value.trim().toUpperCase(); if (c.length < 5) return toast('الكود 5 حروف'); send({ t: 'join', code: c }); };
+    $('#oout').onclick = () => { sid = null; store.set('kh_sid', null); me = null; try { google.accounts.id.disableAutoSelect(); } catch (e) {} if (ws) ws.close(); };
+  }
+  function roomView() {
+    if (!room) return lobbyView(); $('#oreacts').hidden = false;
+    const link = location.origin + '/?t=' + room.code, o = room.opts;
+    const wa = 'https://wa.me/?text=' + encodeURIComponent('تعال العب ' + (o.min === 71 ? 'محبوسة' : 'كونكان') + ' معي عـ«ختايرة» 🃏 ' + link);
+    box().innerHTML = `<div class="ocard center"><p class="omute">كود الطاولة</p><p class="ocode">${esc(room.code)}</p>
+      <p class="omute">${o.min === 71 ? 'محبوسة 71' : 'كونكان 51'} · ${o.n} لاعبين${o.pairs ? ' · شركاء' : o.n === 4 ? ' · يهودية' : ''}</p>
+      <div class="orow"><a class="obtn wa" href="${wa}" target="_blank" rel="noopener">ابعت عالواتساب</a><button class="obtn ghost" id="ocopy">انسخ الرابط</button></div></div>
+      <div class="ocard"><p class="big" style="font-size:22px">اللاعبين</p>${room.seats.map((x, i) => `<div class="oseat">${x ? avatar(x) + `<b>${esc(x.name)}${x.you ? ' (أنت)' : ''}</b>${x.online ? '' : '<small>منقطع</small>'}` : '<span class="oav e">⏳</span><span class="omute">ناطرين…</span>'}${o.pairs ? `<small class="team">فريق ${i % 2 ? 'ب' : 'أ'}</small>` : ''}</div>`).join('')}
+      ${room.host ? '<button class="obtn" id="ostart">ابدأ اللعب</button><p class="omute small">الأماكن الفاضية بيكمّلها الختايرة 🤖</p>' : '<p class="omute center">ناطرين صاحب الطاولة يبلّش…</p>'}
+      <button class="obtn ghost" id="oleave">اطلع من الطاولة</button></div>`;
+    $('#ocopy').onclick = () => { navigator.clipboard.writeText(link).then(() => toast('انسخ الرابط ✓'), () => toast(link)); };
+    if ($('#ostart')) $('#ostart').onclick = () => send({ t: 'start' });
+    $('#oleave').onclick = () => send({ t: 'leave' });
+  }
+
+  // ---------- اللعب ----------
+  function cardH(c, cls, s, nw, btn) {
+    const red = !c.j && (c.s === 1 || c.s === 2), tag = btn ? 'button' : 'span';
+    return `<${tag} class="kc ${cls || ''}${red ? ' red' : ''}${c.j ? ' jk' : ''}${s ? ' sel' : ''}${nw ? ' nw' : ''}"${btn ? ` data-c="${c.id}"` : ''}>${c.j ? '<b>🃏</b>' : `<b>${RN[c.r]}</b><i>${SU[c.s]}︎</i>`}</${tag}>`;
+  }
+  function sortHand(h) { const R = sortBy === 'rank'; return h.slice().sort((a, b) => (a.j ? 1 : 0) - (b.j ? 1 : 0) || (R ? (a.r - b.r || a.s - b.s) : (a.s - b.s || a.r - b.r))); }
+  const val = g => { // قيمة نزلة (للعرض بس، السيرفر هو الحكم)
+    let s = 0; g.forEach(c => { s += c.j ? 0 : c.r === 1 ? 11 : c.r >= 11 ? 10 : c.r; }); return s; };
+  function gameView() {
+    if (!V) return; $('#oreacts').hidden = false;
+    const P = V.players, mi = V.me, end = V.phase === 'end', my = V.turn === mi && !end, cur = P[V.turn];
+    const order = []; for (let k = 1; k < V.n; k++) order.push((mi + k) % V.n);
+    const opp = order.map(k => { const p = P[k]; return `<div class="kp${V.turn === k && !end ? ' on' : ''}">${avatar(p)}<div><b>${esc(p.name)}${V.pairs && k === (mi + 2) % 4 ? ' (شريكك)' : ''}</b><small>${p.count} ورقة${p.opened ? ' · نازل ✓' : ''}${p.online ? '' : ' · 🤖 غايب'}</small></div><span class="ks">${p.score}</span></div>`; }).join('');
+    const draw = my && V.phase === 'draw', hand = sortHand(V.hand), meP = P[mi];
+    const secs = V.deadline && my ? Math.max(0, Math.round((V.deadline - Date.now()) / 1000)) : 0;
+    const st = end ? (V.winner != null ? (V.winner === mi ? 'خلّصت ورقك! ربحت الجولة 🎉' : esc(P[V.winner].name) + ' خلّص ورقه 😎') : 'خلصت الكومة')
+      : my ? (V.phase === 'draw' ? 'دورك: اسحب من الكومة أو خود ورقة الأرض' : 'نقّي ورق ونزّل، أو نقّي ورقة وارميها') : esc(cur.name) + ' عم يلعب…';
+    const tbl = V.table.map((m, i) => `<button class="kmeld${selMeld === i ? ' sel' : ''}" data-m="${i}"><small>${esc(P[m.o].name)}</small><span class="row">${m.cards.map(c => cardH(c, 'mini')).join('')}</span></button>`).join('') || '<p class="kempty">لسا ما حدا نزل</p>';
+    const pend = V.pend.length ? `<div class="kpend"><small>نزلتك الأولى: <b>${V.pend.reduce((s, g) => s + val(g), 0)}+</b> من ${V.req}</small><div class="row">${V.pend.map(g => `<span class="grp">${g.map(c => cardH(c, 'mini')).join('')}</span>`).join('')}</div></div>` : '';
+    const B = [];
+    if (my && V.phase === 'play') {
+      if (sel.size >= 3) B.push(['meld', 'نزّل']);
+      if (selMeld != null && sel.size && meP.opened) B.push(['add', 'ضيف عالنزلة']);
+      if (sel.size === 1) B.push(['throw', 'ارمي']);
+      if (V.pend.length) { B.push(['ok', 'تأكيد النزلة']); B.push(['cancel', 'إلغاء', 'g']); }
+      if (V.must != null && !V.pend.length && !V.didMeld && V.hand.some(c => c.id === V.must)) B.push(['back', 'رجّع ورقة الأرض', 'g']);
+    }
+    let endP = '';
+    if (end) {
+      const over = V.over ? (V.pairs ? (V.over.team < 0 ? 'تعادل الفريقين 🤝' : V.over.team === mi % 2 ? 'فريقك ربح اللعبة 🏆🎉' : 'الفريق التاني ربح اللعبة 😎') : (V.over.seat < 0 ? 'تعادل 🤝' : V.over.seat === mi ? 'ربحت اللعبة كلها! 🏆🎉' : esc(P[V.over.seat].name) + ' ربح اللعبة 😎')) : '';
+      endP = `<div class="kend"><h3>${V.over ? 'خلصت اللعبة!' : 'نتيجة الجولة'} · ${V.min === 71 ? 'محبوسة 71' : 'كونكان 51'}</h3>${over ? `<p style="font-size:20px;font-weight:700;margin:0 0 8px">${over}</p>` : ''}
+        <table>${P.map((p, i) => `<tr><td>${esc(p.name)}${i === V.winner ? ' 🏆' : ''}</td><td class="n">+${V.res[i]}</td><td class="n">${p.score}</td></tr>`).join('')}</table>
+        ${V.pairs ? `<p style="margin:8px 0 0;font-weight:700">فريقك: ${P[mi].score + P[(mi + 2) % 4].score} · الفريق التاني: ${P[(mi + 1) % 4].score + P[(mi + 3) % 4].score}</p>` : ''}
+        <p style="font-size:13px;color:#5b6b60;margin:8px 0 0">الأقل نقاط هو الأشطر. اللعبة بتخلص عند ${V.limit}.</p>
+        <div class="kact"><button data-k="again">${V.over ? 'لعبة جديدة' : 'جولة جديدة'}</button><button class="g" data-k="leave">اطلع من الطاولة</button></div></div>`;
+    }
+    box().innerHTML = `<div class="kopp">${opp}</div>
+      <div class="kfelt"><div class="kcenter"><button class="kdeck${draw ? ' glow' : ''}" data-k="draw"><span>${V.deck}</span><small>الكومة</small></button>
+      <button class="kdisc${draw && V.disc && !V.noTake && V.hand.length >= 2 ? ' glow' : ''}" data-k="take">${V.disc ? cardH(V.disc, 'big') : '<small>الأرض</small>'}</button></div>
+      <div class="kst">${st}${secs ? ` <span class="otimer" id="otimer">${secs}</span>` : ''}</div>
+      ${V.min === 71 && !end ? `<div class="kst" style="font-size:13px;color:var(--mute)">${V.top ? `🔒 أعلى نزلة: ${V.top.v} (${esc(V.top.name)})` : '🔒 محبوسة: أول نزلة 71 وفوق'}</div>` : ''}
+      <div class="kmsg">${esc(msg)}</div>${endP}<div class="ktable">${tbl}</div></div>${pend}
+      <div class="kme">${avatar(meP)}<b>أنت${meP.opened ? ' · نازل ✓' : ' · نزولك: ' + V.req}</b><span class="ks">${meP.score}</span>
+        <button class="ksort" data-k="snd">${muted() ? '🔇' : '🔊'}</button><button class="ksort" data-k="sort">${sortBy === 'rank' ? 'رتّب بالشكل' : 'رتّب بالرقم'}</button></div>
+      <div class="hand">${hand.map(c => cardH(c, '', sel.has(c.id), c.id === V.newId, true)).join('')}</div>
+      ${B.length ? `<div class="kact">${B.map(b => `<button data-k="${b[0]}"${b[2] ? ' class="g"' : ''}>${b[1]}</button>`).join('')}</div>` : ''}`;
+  }
+  function click(e) {
+    const t = e.target.closest('[data-c],[data-m],[data-k]'); if (!t || !V) return;
+    if (t.dataset.c !== undefined) { const id = +t.dataset.c; sel.has(id) ? sel.delete(id) : sel.add(id); return gameView(); }
+    if (t.dataset.m !== undefined) { const i = +t.dataset.m; selMeld = selMeld === i ? null : i; return gameView(); }
+    const k = t.dataset.k; msg = '';
+    if (k === 'sort') { sortBy = sortBy === 'rank' ? 'suit' : 'rank'; return gameView(); }
+    if (k === 'snd') { store.set('kh_mute', muted() ? null : '1'); return gameView(); }
+    if (k === 'leave') return send({ t: 'leave' });
+    const o = { t: 'act', a: k, ids: [...sel], m: selMeld };
+    if (['meld', 'add', 'throw'].includes(k)) { sel.clear(); if (k !== 'add') selMeld = null; }
+    send(o); gameView();
+  }
+
+  // ---------- الإيموجيات ----------
+  function say(m) {
+    const st = $('#ostage'); if (!st || !V && !room) return;
+    const mine = V ? m.seat === V.me : false, name = V && V.players[m.seat] ? V.players[m.seat].name : room && room.seats[m.seat] ? room.seats[m.seat].name : '';
+    st.querySelectorAll('.bub.' + (mine ? 'bot' : 'top')).forEach(x => x.remove());
+    const d = document.createElement('div'); d.className = 'bub ' + (mine ? 'bot' : 'top');
+    d.innerHTML = `<i>${esc(m.e)}</i><div><small>${esc(name)}</small>${esc(m.txt)}</div>`; st.appendChild(d); setTimeout(() => d.remove(), 2500);
+  }
+
+  function init() {
+    $('#oreacts').innerHTML = REACTS.map((r, i) => `<button data-i="${i}"><i>${r[0]}</i>${r[1]}</button>`).join('');
+    $('#oreacts').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = REACTS[b.dataset.i]; send({ t: 'react', e: r[0], txt: r[1] }); };
+    box().onclick = click;
+    setInterval(() => { const t = $('#otimer'); if (t && V && V.deadline) { const s = Math.max(0, Math.round((V.deadline - Date.now()) / 1000)); t.textContent = s; t.classList.toggle('hot', s <= 10); } }, 1000);
+    if (pendingCode && cfg) window.KHOpenOnline && window.KHOpenOnline();
+  }
+
+  window.KHOnline = {
+    open() {
+      shown = true;
+      if (!cfg) {
+        box().innerHTML = `<div class="ocard"><p class="big">الأونلاين 🌐</p><p class="omute">الأونلاين بيشتغل من رابط اللعبة الحقيقي بعد ما نرفعها عالسيرفر. هون بتقدر تلعب ضد الختايرة بس.</p></div>`;
+        return;
+      }
+      if (ws && ws.readyState === 1) { if (V) gameView(); else if (room) roomView(); else if (me) lobbyView(); else loginView(); }
+      else { box().innerHTML = '<p class="omute center">عم نتصل…</p>'; connect(); }
+      banner();
+    },
+    close() { shown = false; banner(); },
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
