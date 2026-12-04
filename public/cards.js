@@ -107,6 +107,60 @@ body.kwide .rotb{position:fixed;top:10px;left:10px;z-index:46;display:flex;align
  body.kwide .hand2{padding-top:14px}
  body.kwide .kbar{margin-top:4px}body.kwide .kgo{min-height:40px;font-size:17px}
 }
+
+/* ===== تصميم الطاولة بالعرض (متل جواكر) ===== */
+body.jwm{background:#262626!important}
+body.jwm .wrap{padding:4px 8px!important;max-width:none!important}
+body.jwm .bar,body.jwm .rbtn,body.jwm .rotb{display:none!important}
+body.jwm:not(.showr) #reacts,body.jwm:not(.showr) #oreacts{display:none!important}
+body.jwm.showr #reacts,body.jwm.showr #oreacts{display:grid!important;position:fixed;bottom:8px;left:8px;right:8px;z-index:45;background:rgba(0,0,0,.88);padding:8px;border-radius:14px;grid-template-columns:repeat(8,minmax(0,1fr))}
+.jw{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:calc(100dvh - 10px);gap:4px;color:#fff}
+.jw-top{direction:ltr;display:flex;align-items:center;gap:10px;height:34px}
+.jw-top button{width:38px;height:32px;border-radius:9px;background:rgba(255,255,255,.08);font-size:17px;display:grid;place-items:center}
+.jw-top .sp{flex:1}.jw-top .st{font-size:13px;font-weight:700;color:#e9e9e9;text-shadow:0 1px 2px #000;max-width:46vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.jw-top .msg{color:#f5c542}
+.jw-mid>*{direction:rtl}.jw-mid{direction:ltr;display:grid;grid-template-columns:minmax(96px,13%) minmax(0,1fr) minmax(130px,19%);gap:12px;min-height:0;align-items:stretch}
+.jw-left{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;min-height:0;padding:6px 0}
+.jw-sc{background:#151515;border-radius:12px;padding:6px 8px;width:100%;font-size:12px}
+.jw-sc div{display:flex;justify-content:space-between;gap:6px;padding:1px 0}.jw-sc b{color:#f5c542}
+.jw-me{display:flex;flex-direction:column;align-items:center;gap:3px}
+.jw-av{width:62px;height:62px;border-radius:50%;object-fit:cover;background:#3a3a3a;display:grid;place-items:center;font-size:34px;border:3px solid #555}
+.jw-av.on{border-color:#f5c542;box-shadow:0 0 0 4px rgba(245,197,66,.35),0 0 18px rgba(245,197,66,.6)}
+.jw-nm{background:#111;border:1px solid #777;border-radius:99px;padding:1px 12px;font-size:12px;font-weight:700;white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.jw-chat{width:64px;height:54px;border-radius:12px;background:#1c1c1c;font-size:26px;display:grid;place-items:center}
+.jw-tb{position:relative;border-radius:30px;border:7px solid #d9d9d9;box-shadow:inset 0 0 0 2px #9a9a9a,0 10px 22px rgba(0,0,0,.6);background:radial-gradient(130% 110% at 50% 45%,#3cc24a,#25a338 55%,#178a2b);display:grid;grid-template-areas:". t ." "l c r" "b b b";grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;padding:30px 44px 8px;gap:6px;min-height:0}
+.jw-tb.n2{grid-template-areas:". t ." ". c ." "b b b"}
+.jw-tb.n3{grid-template-areas:"l t r" "l c r" "b b b"}
+.jw-m{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;justify-content:center;min-height:0;overflow:auto}
+.jw-m.t{grid-area:t}.jw-m.l{grid-area:l;justify-content:flex-start}.jw-m.r{grid-area:r;justify-content:flex-end}.jw-m.b{grid-area:b;max-height:42%}
+.jw-m .ml{padding:2px;border-radius:7px;border:2px solid transparent;background:rgba(0,0,0,.12)}
+.jw-m .ml.sel{border-color:#f5c542;background:rgba(245,197,66,.3)}.jw-m .ml.drop{border-color:#fff;background:rgba(255,255,255,.35);transform:scale(1.1)}.jw-m .ml.nodrop{border-color:#ff6b5b}
+.jw-c{grid-area:c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.jw-pile{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.35);border-radius:12px;padding:6px 10px;box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}
+.jw-pile .ar{color:#fff;font-size:20px;opacity:.85}
+.jw-pile .dk{padding:0;display:flex;flex-direction:column;align-items:center;gap:2px}.jw-pile .pback,.jw-pile .pempty{width:46px;height:66px}.jw-pile .pc,.jw-pile .pc.big{--w:46px;width:46px}
+.jw-pile .cnt{font-size:11px;color:#dfe;text-align:center}
+.jw-c .top{font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
+.seat{position:absolute;z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
+.seat .fan{position:absolute;bottom:42px;left:50%;width:0;height:0}
+.seat .fan i{position:absolute;bottom:0;left:-11px;width:22px;height:32px;border-radius:3px;background:repeating-linear-gradient(45deg,#a3202e 0 3px,#8c1a26 3px 6px);border:1px solid #fff;transform-origin:50% 140%}
+.seat .av{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#3a3a3a;display:grid;place-items:center;font-size:26px;border:3px solid #555;position:relative}
+.seat .av.on{border-color:#f5c542;box-shadow:0 0 14px rgba(245,197,66,.8)}
+.seat .nm{background:#111;border:1px solid #888;border-radius:99px;padding:0 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.seat .cn{position:absolute;top:-4px;right:-8px;background:#f5c542;color:#1b1b1b;border-radius:99px;font:700 10px Tajawal;padding:0 5px}
+.seat .op{position:absolute;bottom:-2px;left:-6px;background:#4ade80;color:#06301a;border-radius:99px;font:700 10px Tajawal;padding:0 4px}
+.s-t{top:-34px;left:50%;transform:translateX(-50%)}.s-tr{top:-30px;right:-26px}.s-tl{top:-30px;left:-26px}.s-r{right:-30px;top:38%}.s-l{left:-30px;top:38%}
+.jw-right{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding-bottom:6px;min-height:0}
+.jw-sum{display:flex;border-radius:12px;overflow:hidden;background:#151515;font-weight:700}
+.jw-sum span{flex:1;padding:9px 6px;text-align:center;font-size:14px}.jw-sum span+span{background:#0b0b0b}.jw-sum .ok{color:#4ade80}
+.jw-go{min-height:50px;border-radius:12px;font:700 22px Lalezar,Tajawal,sans-serif;background:linear-gradient(#c79a2c,#9a7417);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4);box-shadow:0 3px 0 #5e4609}
+.jw-go:disabled{filter:grayscale(.6);opacity:.55}
+.jw-right .kact{margin:0}.jw-right .kact button{min-height:36px;font-size:13px;flex:1 1 100%}
+.jw-hand .hand2{padding:4px 2px 2px!important;min-height:0!important}
+.jw-hand .hand2 .grp2{transform:none;border-bottom:0;padding:0;margin:0 3px}
+.jw-hand .hand2 .grp2 .pc::before{content:"";position:absolute;top:-1px;left:-1px;border-top:16px solid #e0262f;border-right:16px solid transparent;border-top-left-radius:6px;z-index:2}
+.jw-hand .hand2 .grp2 .gv{bottom:auto;top:-9px;left:50%;font-size:10px;min-height:16px;padding:0 7px;z-index:3}
+.jw-m .pc.mini{--w:28px}
 @media(max-width:420px){.tbl{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}.tz-r .tzm,.tz-l .tzm{gap:4px}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -255,7 +309,7 @@ body.kwide .rotb{position:fixed;top:10px;left:10px;z-index:46;display:flex;align
   function diff(prev, now, me) {
     if (!prev || !now || prev.round !== now.round) return;
     const deck = document.querySelector('[data-k=deck],[data-k=draw]'), disc = document.querySelector('[data-k=disc],[data-k=take]');
-    const zone = s => document.querySelector(`.tz[data-s="${s}"]`);
+    const zone = s => document.querySelector(`.tz[data-s="${s}"],.seat[data-s="${s}"]`);
     now.counts.forEach((n, s) => {
       if (s === me) return;
       if (n > prev.counts[s]) { const fromDisc = prev.top != null && prev.top !== now.top && now.discN < prev.discN; fly(null, fromDisc ? disc : deck, zone(s), null, { back: true }); }
@@ -276,7 +330,7 @@ body.kwide .rotb{position:fixed;top:10px;left:10px;z-index:46;display:flex;align
       setTimeout(() => {
         const from = deck.getBoundingClientRect();
         if (seat === me) { const el = mine[r]; if (el) fly(null, from, el, () => { el.style.visibility = ''; }, { back: true, norot: true, keep: true }); }
-        else if (r < 14) { const z = document.querySelector(`.tz[data-s="${seat}"]`); if (z) fly(null, from, z, null, { back: true }); }
+        else if (r < 14) { const z = document.querySelector(`.tz[data-s="${seat}"],.seat[data-s="${seat}"]`); if (z) fly(null, from, z, null, { back: true }); }
       }, t);
       t += step;
     }
@@ -294,6 +348,42 @@ body.kwide .rotb{position:fixed;top:10px;left:10px;z-index:46;display:flex;align
       requestAnimationFrame(() => { c.style.transition = 'translate .24s cubic-bezier(.3,.7,.3,1)'; c.style.translate = '0 0'; setTimeout(() => { c.style.transition = ''; c.style.translate = ''; }, 280); });
     });
   }
+
+  // ---------- طاولة بالعرض (متل جواكر) ----------
+  // o: {n, me, turn, players:[{name,pic,av,count,opened,score,tag}], table, selMeld, deck:{k,n,glow}, disc:{k,card,glow}, status, msg, side, hand, scores, round, myTurn}
+  function jw(o) {
+    const pos = o.n === 2 ? { 1: 't' } : o.n === 3 ? { 1: 'tr', 2: 'tl' } : { 1: 'r', 2: 't', 3: 'l' };
+    const area = { t: 't', tr: 'r', tl: 'l', r: 'r', l: 'l' };
+    const av = (p, cls) => p.pic ? `<img class="${cls}" src="${esc(p.pic)}" alt="" referrerpolicy="no-referrer">` : `<span class="${cls}">${esc(p.av || '🧑')}</span>`;
+    const melds = seat => o.table.map((m, i) => m.o === seat ? `<button class="ml${o.selMeld === i ? ' sel' : ''}" data-m="${i}"><span class="mrow">${m.cards.map(c => card(c, { cls: 'mini' })).join('')}</span></button>` : '').join('');
+    let seats = '', zones = '';
+    for (let k = 1; k < o.n; k++) {
+      const s = (o.me + k) % o.n, p = o.players[s], ps = pos[k], fanN = Math.min(p.count, 9);
+      const fan = Array.from({ length: fanN }, (_, i) => `<i style="transform:rotate(${(i - (fanN - 1) / 2) * 9}deg)"></i>`).join('');
+      seats += `<div class="seat s-${ps}" data-s="${s}"><div class="fan">${fan}</div><span style="position:relative">${av(p, 'av' + (o.turn === s ? ' on' : ''))}<b class="cn">${p.count}</b>${p.opened ? '<b class="op">✓</b>' : ''}</span><span class="nm">${esc(p.name)}${p.tag ? ' ' + esc(p.tag) : ''}</span></div>`;
+      zones += `<div class="jw-m ${area[ps]}">${melds(s)}</div>`;
+    }
+    zones += `<div class="jw-m b">${melds(o.me)}</div>`;
+    const d = o.deck, x = o.disc;
+    const center = `<div class="jw-c"><div class="jw-pile"><span class="ar">›</span>
+      <button class="dk" data-k="${d.k}" aria-label="الكومة"><span class="pback${d.glow ? ' glow' : ''}"></span><div class="cnt">${d.n}</div></button>
+      <button class="dk" data-k="${x.k}" aria-label="ورقة الأرض">${x.card ? card(x.card, { cls: 'big' + (x.glow ? ' glow' : '') }) : '<span class="pempty"></span>'}<div class="cnt">الأرض</div></button>
+      <span class="ar">‹</span></div>${o.top ? `<div class="top">${o.top}</div>` : ''}</div>`;
+    const me = o.players[o.me];
+    return `<div class="jw">
+      <div class="jw-top"><button data-k="home" aria-label="رجوع">→</button><button data-k="snd" aria-label="الصوت">${o.muted ? '🔇' : '🔊'}</button><button data-k="sort" aria-label="رتّب">⇅</button>
+        <span class="st">${o.status}${o.msg ? ` · <span class="msg">${esc(o.msg)}</span>` : ''}</span><span class="sp"></span><span class="st">بإيدك ${o.handN} ورقة</span></div>
+      <div class="jw-mid">
+        <div class="jw-left"><div class="jw-sc">${o.scores}</div>
+          <div class="jw-me">${av(me, 'jw-av' + (o.turn === o.me ? ' on' : ''))}<span class="jw-nm">${esc(o.myName || 'أنت')}${me.opened ? ' ✓' : ''}</span></div>
+          <button class="jw-chat" data-k="emo" aria-label="الإيموجيات">💬</button></div>
+        <div class="jw-tb n${o.n}">${seats}${zones}${center}</div>
+        <div class="jw-right">${o.side}</div>
+      </div>
+      <div class="jw-hand">${o.hand}</div>
+    </div>`;
+  }
+  const isWide = () => document.body.classList.contains('kwide') && innerWidth > innerHeight && innerWidth >= 560;
 
   // ---------- الطاولة حول اللاعبين ----------
   // o: {n, me, turn, players:[{name, pic, av, count, opened, score, tag}], table:[{o,cards}], selMeld, center}
@@ -352,5 +442,5 @@ body.kwide .rotb{position:fixed;top:10px;left:10px;z-index:46;display:flex;align
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', chrome); else chrome();
 
-  window.KHUI = { landscape, dragging: false, pending: null, rects, flip, deal, fly, arrive, diff, card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
+  window.KHUI = { jw, isWide, landscape, dragging: false, pending: null, rects, flip, deal, fly, arrive, diff, card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
 })();

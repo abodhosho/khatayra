@@ -164,6 +164,18 @@
     const hand = KHUI.arrange(V.hand, order), HH = KHUI.hand(hand, { sel, newId: V.newId });
     const prevR = lastRound === V.round ? KHUI.rects($('#ohand')) : null; lastRound = V.round; lastHH = HH;
     const can = my && V.phase === 'play', useSel = sel.size >= 3, selC = V.hand.filter(c => sel.has(c.id)), selV = useSel ? (KHUI.an(selC) || { value: 0 }).value : 0, pendV = V.pend.reduce((a, g) => a + val(g), 0), shown = (useSel ? selV : HH.ready) + pendV, need = meP.opened ? 0 : V.req;
+    const wide = KHUI.isWide(); document.body.classList.toggle('jwm', wide);
+    if (wide) {
+      const side = `${pend}<div class="jw-sum"><span class="${shown >= need ? 'ok' : ''}">${shown}${meP.opened ? '' : ' / ' + need}</span><span>المجموع</span></div>
+        <button class="jw-go" data-k="${useSel ? 'meld' : 'meldall'}"${can && (useSel ? selV : HH.ready) ? '' : ' disabled'}>${useSel ? 'انزل المنقّى' : 'انزل'}</button>
+        ${B.length ? `<div class="kact">${B.map(b => `<button data-k="${b[0]}"${b[2] ? ' class="g"' : ''}>${b[1]}</button>`).join('')}</div>` : ''}`;
+      box().innerHTML = endP + KHUI.jw({ n: V.n, me: mi, turn: end ? -1 : V.turn, selMeld, table: V.table, muted: muted(), status: st + (secs ? ` (${secs})` : ''), msg, handN: V.hand.length, myName: me ? me.name : 'أنت',
+        top: V.min === 71 && !end ? (V.top ? `🔒 أعلى نزلة ${V.top.v} (${esc(V.top.name)})` : '🔒 محبوسة: أول نزلة 71') : '',
+        players: P.map((p, k) => ({ name: p.name + (p.online ? '' : ' 🤖'), pic: p.pic, av: p.av || (p.bot ? '🤖' : '🧑'), count: p.count, opened: p.opened, score: p.score, tag: V.pairs && k === (mi + 2) % 4 ? '(شريكك)' : '' })),
+        deck: { k: 'draw', n: V.deck, glow: draw }, disc: { k: 'take', card: V.disc, glow: draw && !V.noTake && V.hand.length >= 2 },
+        scores: P.map(p => `<div><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join('') + (V.pairs ? `<div><span>فريقك</span><b>${P[mi].score + P[(mi + 2) % 4].score}</b></div>` : ''),
+        side, hand: `<div class="hand2" id="ohand">${HH.html}</div>` });
+    } else
     box().innerHTML = `${endP}<div class="kfelt">${tbl}</div>${pend}
       <div class="kctl"><div class="kme"><button class="lonly" data-k="home" aria-label="رجوع">→</button><button class="lonly" data-k="emo" aria-label="الإيموجيات">😀</button><div class="hinfo"><span>بإيدك ${V.hand.length} ورقة</span><span class="${!meP.opened && HH.ready >= V.req ? 'ok' : ''}">جاهز: ${HH.ready}${meP.opened ? '' : ' من ' + V.req}</span></div><span style="flex:1"></span>
         <button class="ksort" data-k="snd">${muted() ? '🔇' : '🔊'}</button><button class="ksort" data-k="sort">${sortBy === 'rank' ? 'رتّب بالشكل' : 'رتّب بالرقم'}</button></div>
@@ -200,14 +212,14 @@
       const tot = gs.reduce((a, g) => a + (KHUI.an(g) || { value: 0 }).value, 0) + V.pend.reduce((a, g) => a + val(g), 0);
       if (!gs.length) { msg = 'رتّب نزلاتك جنب بعض أول'; return gameView(); }
       if (!V.players[V.me].opened && tot < V.req) { msg = `مجموعك ${tot}، لازم ${V.req}`; return gameView(); }
-      gs.flat().forEach((c, i) => { const e = document.querySelector(`#ohand [data-c="${c.id}"]`); if (e) setTimeout(() => KHUI.fly(c, e.getBoundingClientRect(), document.querySelector('.tz-m'), null, { norot: true }), i * 30); });
+      gs.flat().forEach((c, i) => { const e = document.querySelector(`#ohand [data-c="${c.id}"]`); if (e) setTimeout(() => KHUI.fly(c, e.getBoundingClientRect(), document.querySelector('.tz-m,.jw-m.b'), null, { norot: true }), i * 30); });
       gs.forEach(g => send({ t: 'act', a: 'meld', ids: g.map(c => c.id) }));
       if (!V.players[V.me].opened) send({ t: 'act', a: 'ok' });
       sel.clear(); return;
     }
     const o = { t: 'act', a: k, ids: [...sel], m: selMeld };
     if ((k === 'meld' || k === 'add') && V.turn === V.me && sel.size) {
-      const to = k === 'add' && selMeld != null ? document.querySelector(`[data-m="${selMeld}"]`) : document.querySelector('.tz-m');
+      const to = k === 'add' && selMeld != null ? document.querySelector(`[data-m="${selMeld}"]`) : document.querySelector('.tz-m,.jw-m.b');
       V.hand.filter(c => sel.has(c.id)).forEach((c, i) => { const e = document.querySelector(`#ohand [data-c="${c.id}"]`); if (e) setTimeout(() => KHUI.fly(c, e.getBoundingClientRect(), to, null, { norot: true }), i * 40); });
     }
     if (['meld', 'add', 'throw'].includes(k)) { sel.clear(); if (k !== 'add') selMeld = null; }
@@ -232,6 +244,7 @@
     if (pendingCode && cfg) window.KHOpenOnline && window.KHOpenOnline();
   }
 
+  addEventListener('resize', () => { clearTimeout(window._orz); window._orz = setTimeout(() => { if (V && shown) gameView(); }, 150); });
   window.KHOnline = {
     open() {
       shown = true;
@@ -243,7 +256,7 @@
       else { box().innerHTML = '<p class="omute center">عم نتصل…</p>'; connect(); }
       banner();
     },
-    close() { shown = false; banner(); },
+    close() { shown = false; banner(); document.body.classList.remove('jwm'); },
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
