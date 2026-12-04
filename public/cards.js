@@ -21,6 +21,11 @@
 .pc.jk .co b{font-size:calc(var(--w)*.2)}
 .pc.nw{box-shadow:0 0 0 3px #6fd3ff,0 3px 6px rgba(0,0,0,.35)}
 .pc.sel,.pc.sel.nw{transform:translateY(-18px);box-shadow:0 0 0 3px #f5c542,0 8px 14px rgba(0,0,0,.4)}
+.dzoom{position:fixed;z-index:55;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;direction:ltr;background:rgba(8,30,20,.92);border:2px solid #f5c542;border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none}
+.dzoom .pc{--w:56px;margin:0!important;transform:none!important}
+.dzoom .slot{width:56px;aspect-ratio:5/7.2;border:3px dashed #f5c542;border-radius:8px;display:grid;place-items:center;background:rgba(245,197,66,.15)}
+.dzoom .slot .pc{--w:46px;opacity:.85}
+.dzoom .end{color:#cfe3d8;font:700 12px Tajawal,sans-serif;padding:0 4px}
 .pfly{position:fixed;z-index:60;margin:0!important;pointer-events:none;transition:transform .32s cubic-bezier(.3,.7,.3,1),opacity .32s}
 .pc.drag{z-index:20;transition:none;box-shadow:0 14px 24px rgba(0,0,0,.5)}
 .pc.mini{--w:30px;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.4)}
@@ -118,7 +123,16 @@
   function bindHand(el, onTap, onOrder, onGroup, onDouble) {
     if (!el || el._kh) return; el._kh = 1;
     let d = null;
-    const clear = () => el.querySelectorAll('.pc').forEach(c => c.classList.remove('nb', 'gl', 'gr'));
+    let zb = null;
+    const clear = () => { el.querySelectorAll('.pc').forEach(c => c.classList.remove('nb', 'gl', 'gr')); };
+    const unzoom = () => { if (zb) { zb.remove(); zb = null; } };
+    const zoom = (others, k, dc) => {
+      if (!zb) { zb = document.createElement('div'); zb.className = 'dzoom'; document.body.appendChild(zb); }
+      const cl = c => { const x = c.cloneNode(true); x.className = x.className.replace(/\b(nb|gl|gr|sel|nw|drag)\b/g, ''); x.removeAttribute('style'); return x.outerHTML; };
+      const L = others.slice(Math.max(0, k - 2), k), Rt = others.slice(k, k + 2);
+      zb.innerHTML = (k === 0 ? '<span class="end">أول الإيد</span>' : '') + L.map(cl).join('') + `<span class="slot">${cl(dc)}</span>` + Rt.map(cl).join('') + (k >= others.length ? '<span class="end">آخر الإيد</span>' : '');
+      const hr = el.getBoundingClientRect(); zb.style.top = Math.max(8, hr.top - 200) + 'px';
+    };
     const slot = x => { let k = 0; for (const c of el.querySelectorAll('.pc')) { if (c === d.c) continue; const r = c.getBoundingClientRect(); if (x > r.left + r.width / 2) k++; } return k; };
     el.addEventListener('click', e => { const g = e.target.closest('[data-g]'); if (g && onGroup) onGroup(+g.dataset.g); });
     el.addEventListener('pointerdown', e => {
@@ -134,12 +148,13 @@
       d.c.style.transform = `translate(${dx}px,${Math.min(-95, dy - 95)}px) scale(1.1)`;
       const k = slot(e.clientX); if (k === d.k) return; d.k = k;
       clear(); const others = [...el.querySelectorAll('.pc')].filter(c => c !== d.c);
+      zoom(others, k, d.c);
       others.forEach((c, i) => c.classList.add(i < k ? 'gl' : 'gr'));
       if (others[k - 1]) { others[k - 1].classList.remove('gl'); others[k - 1].classList.add('nb'); }
       if (others[k]) { others[k].classList.remove('gr'); others[k].classList.add('nb'); }
     });
     const end = e => {
-      if (!d) return; const x = d; d = null; clear(); el.classList.remove('dragging'); KHUI.dragging = false;
+      if (!d) return; const x = d; d = null; clear(); unzoom(); el.classList.remove('dragging'); KHUI.dragging = false;
       const fl = () => { if (KHUI.pending) { const f = KHUI.pending; KHUI.pending = null; f(); } };
       if (!x.moved) {
         const now = Date.now();
@@ -151,20 +166,38 @@
       onOrder(ids); fl();
     };
     el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', () => { KHUI.dragging = false; if (d) { d.c.classList.remove('drag'); d.c.style.transform = ''; d = null; clear(); el.classList.remove('dragging'); } if (KHUI.pending) { const f = KHUI.pending; KHUI.pending = null; f(); } });
+    el.addEventListener('pointercancel', () => { KHUI.dragging = false; unzoom(); if (d) { d.c.classList.remove('drag'); d.c.style.transform = ''; d = null; clear(); el.classList.remove('dragging'); } if (KHUI.pending) { const f = KHUI.pending; KHUI.pending = null; f(); } });
   }
 
-  // ورقة بتطير من الإيد لعالأرض متل الرمية الحقيقية
-  function fly(c, from, to, cb) {
-    const ghost = document.createElement('div'); ghost.innerHTML = card(c); const g = ghost.firstChild;
-    g.classList.add('pfly'); g.style.left = from.left + 'px'; g.style.top = from.top + 'px'; g.style.setProperty('--w', from.width + 'px');
+  // حركة الورق: بتطير من مكان لمكان (سحب، رمي، تنزيل)
+  const R = x => !x ? null : x.getBoundingClientRect ? x.getBoundingClientRect() : x;
+  function fly(c, from, to, cb, o) {
+    from = R(from); const t0 = R(to); if (!from) { if (cb) cb(); return; }
+    const t = t0 || { left: from.left, top: from.top - 200, width: from.width, height: from.height };
+    const w = Math.max(30, Math.min(64, from.width || 58));
+    const wrap = document.createElement('div'); wrap.innerHTML = o && o.back ? '<span class="pback"></span>' : card(c); const g = wrap.firstChild;
+    g.classList.add('pfly'); g.style.left = from.left + 'px'; g.style.top = from.top + 'px'; g.style.setProperty('--w', w + 'px'); g.style.width = w + 'px';
     document.body.appendChild(g);
-    const t = to ? to.getBoundingClientRect() : { left: from.left, top: from.top - 200, width: from.width, height: from.height };
+    const sc = t.width && w ? Math.max(.45, Math.min(1.3, t.width / w)) : 1;
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      g.style.transform = `translate(${t.left + t.width / 2 - from.left - from.width / 2}px,${t.top + t.height / 2 - from.top - from.height / 2}px) rotate(${Math.random() * 30 - 15}deg)`;
+      g.style.transform = `translate(${t.left + t.width / 2 - from.left - w / 2}px,${t.top + t.height / 2 - from.top - w * .72}px) rotate(${o && o.norot ? 0 : Math.random() * 24 - 12}deg) scale(${o && o.keep ? 1 : sc})`;
     }));
-    setTimeout(() => { g.remove(); }, 380);
+    setTimeout(() => g.remove(), 360);
     if (cb) setTimeout(cb, 300);
+  }
+  // الورقة بتوصل لمكانها بالإيد (بتتخبّى لحتى توصل)
+  function arrive(c, from, el) { if (!el || !from) return; el.style.visibility = 'hidden'; fly(c, from, el, () => { el.style.visibility = ''; }, { norot: true, keep: true }); }
+  // حركات الغير: سحب ورمي، من مقارنة قبل وبعد
+  function diff(prev, now, me) {
+    if (!prev || !now || prev.round !== now.round) return;
+    const deck = document.querySelector('[data-k=deck],[data-k=draw]'), disc = document.querySelector('[data-k=disc],[data-k=take]');
+    const zone = s => document.querySelector(`.tz[data-s="${s}"]`);
+    now.counts.forEach((n, s) => {
+      if (s === me) return;
+      if (n > prev.counts[s]) { const fromDisc = prev.top != null && prev.top !== now.top && now.discN < prev.discN; fly(null, fromDisc ? disc : deck, zone(s), null, { back: true }); }
+    });
+    if (now.top != null && now.top !== prev.top && now.discN > prev.discN && now.thrower != null && now.thrower !== me && now.topCard)
+      fly(now.topCard, zone(now.thrower), disc);
   }
 
   // ---------- الطاولة حول اللاعبين ----------
@@ -175,7 +208,7 @@
       const p = o.players[seat];
       const melds = o.table.map((m, i) => m.o === seat ? `<button class="ml${o.selMeld === i ? ' sel' : ''}" data-m="${i}"><span class="mrow">${m.cards.map(c => card(c, { cls: 'mini' })).join('')}</span></button>` : '').join('');
       const av = p.pic ? `<img class="av" src="${esc(p.pic)}" alt="" referrerpolicy="no-referrer">` : `<span class="av">${esc(p.av || '🧑')}</span>`;
-      return `<div class="tz tz-${where}${o.turn === seat ? ' on' : ''}"><div class="tzh">${av}<b>${esc(seat === o.me ? 'نزولي' : p.name)}${p.tag ? ' ' + esc(p.tag) : ''}</b>${seat === o.me ? '' : `<span>${p.count}🂠</span>`}${p.opened ? '<span>✓</span>' : ''}<span class="sc">${p.score}</span></div><div class="tzm">${melds || '<span class="none">' + (p.opened ? '' : 'لسا ما نزل') + '</span>'}</div></div>`;
+      return `<div class="tz tz-${where}${o.turn === seat ? ' on' : ''}" data-s="${seat}"><div class="tzh">${av}<b>${esc(seat === o.me ? 'نزولي' : p.name)}${p.tag ? ' ' + esc(p.tag) : ''}</b>${seat === o.me ? '' : `<span>${p.count}🂠</span>`}${p.opened ? '<span>✓</span>' : ''}<span class="sc">${p.score}</span></div><div class="tzm">${melds || '<span class="none">' + (p.opened ? '' : 'لسا ما نزل') + '</span>'}</div></div>`;
     };
     let h = '';
     for (let k = 1; k < o.n; k++) h += zone((o.me + k) % o.n, pos[k]);
@@ -201,5 +234,5 @@
     } catch (e) {}
   }
 
-  window.KHUI = { dragging: false, pending: null, fly, card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
+  window.KHUI = { dragging: false, pending: null, fly, arrive, diff, card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
 })();

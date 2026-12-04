@@ -51,9 +51,20 @@
       case 'room': room = m; if (!m.started) roomView(); break;
       case 'state':
         if (V && V.round !== m.v.round) { sel.clear(); selMeld = null; order = []; }
+        const prevV = V, dR = $('[data-k=draw]') && $('[data-k=draw]').getBoundingClientRect(), tR = $('[data-k=take]') && $('[data-k=take]').getBoundingClientRect();
         V = m.v; { const ids = new Set(V.hand.map(c => c.id)); sel.forEach(id => { if (!ids.has(id)) sel.delete(id); }); }
         if (V.fx && sfx[V.fx]) sfx[V.fx]();
-        gameView(); break;
+        gameView();
+        if (!KHUI.dragging) {
+          const snap = v => v && { round: v.round, counts: v.players.map(p => p.count), top: v.disc ? v.disc.id : null, topCard: v.disc, discN: v.discN || 0, thrower: null };
+          const a = snap(prevV), b = snap(V);
+          if (a && b) { a.discN = 0; const took = a.top !== b.top && V.deck === prevV.deck; b.discN = a.top === b.top ? 0 : took ? -1 : 1; b.thrower = prevV.turn; KHUI.diff(a, b, V.me);
+            if (prevV.round === V.round && V.hand.length > prevV.hand.length && V.newId != null) {
+              const c = V.hand.find(x => x.id === V.newId), el = document.querySelector(`#ohand [data-c="${V.newId}"]`);
+              if (c && el) KHUI.arrive(c, prevV.disc && prevV.disc.id === V.newId ? tR : dR, el);
+            } }
+        }
+        break;
       case 'say': say(m); break;
       case 'err': msg = m.msg; if (V) gameView(); else toast(m.msg); break;
       case 'left': room = null; V = null; lobbyView(); break;
@@ -174,6 +185,10 @@
     if (k === 'snd') { store.set('kh_mute', muted() ? null : '1'); return gameView(); }
     if (k === 'leave') return send({ t: 'leave' });
     const o = { t: 'act', a: k, ids: [...sel], m: selMeld };
+    if ((k === 'meld' || k === 'add') && V.turn === V.me && sel.size) {
+      const to = k === 'add' && selMeld != null ? document.querySelector(`[data-m="${selMeld}"]`) : document.querySelector('.tz-m');
+      V.hand.filter(c => sel.has(c.id)).forEach((c, i) => { const e = document.querySelector(`#ohand [data-c="${c.id}"]`); if (e) setTimeout(() => KHUI.fly(c, e.getBoundingClientRect(), to, null, { norot: true }), i * 40); });
+    }
     if (['meld', 'add', 'throw'].includes(k)) { sel.clear(); if (k !== 'add') selMeld = null; }
     send(o); gameView();
   }
