@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#17503a">
 <script src="config.js"></script>
+<script src="cards.js"></script>
 <link rel="apple-touch-icon" href="icon180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
@@ -240,7 +241,7 @@ $('#reacts').addEventListener('click',e=>{
 });
 
 function toast(r,pos,host){const d=document.createElement('div');d.className='bub '+pos;d.innerHTML=`<i>${r[0]}</i><div>${r[1]}</div>`;host.style.position='relative';host.appendChild(d);setTimeout(()=>d.remove(),2500)}
-function say(r,pos,who){const st=$('#stage');st.querySelectorAll('.bub.'+pos).forEach(x=>x.remove());const d=document.createElement('div');d.className='bub '+pos;d.innerHTML=`<i>${r[0]}</i><div><small>${who}</small>${r[1]}</div>`;st.appendChild(d);setTimeout(()=>d.remove(),2500)}
+function say(r,pos,who){if(!(typeof muted!=='undefined'&&muted))KHUI.speak(r[1],{old:who!=='أنت'&&!/اللاعب/.test(who)});const st=$('#stage');st.querySelectorAll('.bub.'+pos).forEach(x=>x.remove());const d=document.createElement('div');d.className='bub '+pos;d.innerHTML=`<i>${r[0]}</i><div><small>${who}</small>${r[1]}</div>`;st.appendChild(d);setTimeout(()=>d.remove(),2500)}
 function botSay(list){ if(mode==='bot') setTimeout(()=>say(pick(list),'top','أبو صطيف'),250); }
 
 function open(id,fromHash){game=id;if(!fromHash&&location.hash!=='#'+id)location.hash=id;$('#home').hidden=true;$('#game').hidden=false;$('#gtitle').textContent={xo:'إكس أو',chess:'شطرنج',konkan:'كونكان'}[id];$('#undo').hidden=id==='xo';
@@ -399,7 +400,7 @@ function konDeal(){const d=[];for(let k=0;k<2;k++)for(let s=0;s<4;s++)for(let r=
  Object.assign(K,{top:null,deck:shuffle(d),disc:[],table:[],pend:[],sel:new Set(),selMeld:null,must:null,noTake:false,didMeld:false,msg:'',newId:null,id:++kid});
  K.players.forEach(p=>{p.hand=K.deck.splice(0,14);p.opened=false});sfx.shuffle();
  K.start=(K.start+1)%K.n;K.turn=K.start;K.players[K.turn].hand.push(K.deck.pop());K.phase='play';
- sortHand(K.players[0]);$('#board').onclick=konClick;konRender();if(K.players[K.turn].bot)botTurn(K.players[K.turn])}
+ K.order=KHUI.sorted(K.players[0].hand,K.sortBy);$('#board').onclick=konClick;konRender();if(K.players[K.turn].bot)botTurn(K.players[K.turn])}
 function drawDeck(p){if(!K.deck.length){if(K.disc.length<2){endRound(null);return false}const top=K.disc.pop();K.deck=shuffle(K.disc);K.disc=[top]}
  const c=K.deck.pop();p.hand.push(c);sfx.card();if(!p.bot){K.newId=c.id;sortHand(p)}return true}
 function nextTurn(){Object.assign(K,{turn:(K.turn+1)%K.n,phase:'draw',must:null,noTake:false,didMeld:false,selMeld:null,msg:'',newId:null});K.sel.clear();
@@ -429,10 +430,10 @@ async function botTurn(p){const id=K.id,alive=()=>K&&K.id===id&&K.phase!=='end';
 
 function konClick(e){
  const t=e.target.closest('[data-c],[data-m],[data-k]');if(!t||!K)return;const me=K.players[0],my=K.turn===0&&K.phase!=='end';
- if(t.dataset.c!==undefined){const id=+t.dataset.c;K.sel.has(id)?K.sel.delete(id):K.sel.add(id);return konRender()}
+ if(t.dataset.c!==undefined)return;
  if(t.dataset.m!==undefined){const i=+t.dataset.m;K.selMeld=K.selMeld===i?null:i;return konRender()}
  const k=t.dataset.k;
- if(k==='sort'){K.sortBy=K.sortBy==='rank'?'suit':'rank';sortHand(me);return konRender()}
+ if(k==='sort'){K.sortBy=K.sortBy==='rank'?'suit':'rank';K.order=KHUI.sorted(me.hand,K.sortBy);return konRender()}
  if(k==='again')return konDeal();
  if(k==='snd'){muted=!muted;return konRender()}
  if(k==='setup'){K=null;return konSetup()}
@@ -461,13 +462,15 @@ function konClick(e){
  if(!me.hand.length&&!K.pend.length)return endRound(me);
  konRender()}
 
-function cardH(c,cls='',sel,nw,btn){const red=!c.j&&(c.s===1||c.s===2),tag=btn?'button':'span';
- return `<${tag} class="kc ${cls}${red?' red':''}${c.j?' jk':''}${sel?' sel':''}${nw?' nw':''}"${btn?` data-c="${c.id}" aria-label="${c.j?'جوكر':RN[c.r]+' '+SU[c.s]}"`:''}>${c.j?'<b>🃏</b>':`<b>${RN[c.r]}</b><i>${SU[c.s]}︎</i>`}</${tag}>`}
+function cardH(c,cls='',sel,nw,btn){return KHUI.card(c,{cls,sel,nw,btn})}
 function konRender(){if(!K)return;const me=K.players[0],end=K.phase==='end',my=K.turn===0&&!end,cur=K.players[K.turn],top=K.disc[K.disc.length-1],draw=my&&K.phase==='draw';
- const opp=K.players.slice(1).map((p,i)=>`<div class="kp${K.turn===i+1&&!end?' on':''}"><span class="av">${p.av}</span><div><b>${p.name}${K.pairs&&i===1?' (شريكك)':''}</b><small>${p.hand.length} ورقة${p.opened?' · نازل ✓':''}</small></div><span class="ks">${p.score}</span></div>`).join('');
  const st=end?(K.winner?(K.winner===me?'خلّصت ورقك! ربحت الجولة 🎉':K.winner.name+' خلّص ورقه 😎'):'خلصت الكومة، الجولة انتهت'):my?(K.phase==='draw'?'دورك: اسحب من الكومة أو خود ورقة الأرض':'نقّي ورق ونزّل، أو نقّي ورقة وارميها'):cur.name+' عم يلعب…';
- const tbl=K.table.map((m,i)=>`<button class="kmeld${K.selMeld===i?' sel':''}" data-m="${i}"><small>${K.players[m.o].name}</small><span class="row">${m.cards.map(c=>cardH(c,'mini')).join('')}</span></button>`).join('')||'<p class="kempty">لسا ما حدا نزل</p>';
- const pend=K.pend.length?`<div class="kpend"><small>نزلتك الأولى: <b>${pendSum()}</b> من ${req(me)}</small><div class="row">${K.pend.map(g=>`<span class="grp">${g.map(c=>cardH(c,'mini')).join('')}</span>`).join('')}</div></div>`:'';
+ const center=`<div class="dd"><button class="dk" data-k="deck" aria-label="الكومة"><span class="pback${draw?' glow':''}"></span>${K.deck.length}</button>
+  <button class="dk" data-k="disc" aria-label="ورقة الأرض">${top?cardH(top,'big'+(draw&&!K.noTake&&me.hand.length>=2?' glow':'')):'<span class="pempty"></span>'}الأرض</button></div>
+  <div class="kst">${st}</div>${K.min===71&&!end?`<div class="kst" style="font-size:12px;color:var(--mute)">${K.top?`🔒 أعلى نزلة: ${K.top.v} (${K.top.name})`:'🔒 أول نزلة 71 وفوق'}</div>`:''}<div class="kmsg">${K.msg}</div>`;
+ const tbl=KHUI.table({n:K.n,me:0,turn:end?-1:K.turn,selMeld:K.selMeld,table:K.table,center,
+  players:K.players.map((p,i)=>({name:p.name,av:p.av,count:p.hand.length,opened:p.opened,score:p.score,tag:K.pairs&&i===2?'(شريكك)':''}))});
+ const pend=K.pend.length?`<div class="kpend"><small>نزلتك الأولى: <b>${pendSum()}</b> من ${req(me)}</small><div class="row">${K.pend.map(g=>`<span class="mrow">${g.map(c=>cardH(c,'mini')).join('')}</span>`).join('')}</div></div>`:'';
  const B=[];if(my&&K.phase==='play'){
   if(K.sel.size>=3)B.push(['meld','نزّل']);
   if(K.selMeld!=null&&K.sel.size&&me.opened)B.push(['add','ضيف عالنزلة']);
@@ -476,14 +479,12 @@ function konRender(){if(!K)return;const me=K.players[0],end=K.phase==='end',my=K
   if(K.must!=null&&!K.pend.length&&!K.didMeld&&me.hand.some(c=>c.id===K.must))B.push(['back','رجّع ورقة الأرض','g'])}
  const endP=end?`<div class="kend"><h3>${K.over?'خلصت اللعبة!':'نتيجة الجولة'} · ${K.min===71?'محبوسة 71':'كونكان 51'}</h3>${K.over?`<p style="font-size:20px;font-weight:700;margin:0 0 8px">${K.over}</p>`:''}<table>${K.players.map((p,i)=>`<tr><td>${p.av} ${p.name}${p===K.winner?' 🏆':''}</td><td class="n">+${K.res[i]}</td><td class="n">${p.score}</td></tr>`).join('')}</table>${K.pairs?`<p style="margin:8px 0 0;font-weight:700">فريقك: ${K.players[0].score+K.players[2].score} · فريقهن: ${K.players[1].score+K.players[3].score}</p>`:''}
   <p style="font-size:13px;color:#5b6b60;margin:8px 0 0">الأقل نقاط هو الأشطر. اللعبة بتخلص لما ${K.pairs?'فريق':'حدا'} يوصل ${K.min===71?771:551}.</p><div class="kact"><button data-k="again">${K.over?'لعبة جديدة':'جولة جديدة'}</button><button class="g" data-k="setup">غيّر عدد اللاعبين</button></div></div>`:'';
- $('#board').innerHTML=`<div class="kopp">${opp}</div>
-  <div class="kfelt"><div class="kcenter"><button class="kdeck${draw?' glow':''}" data-k="deck" aria-label="الكومة"><span>${K.deck.length}</span><small>الكومة</small></button>
-  <button class="kdisc${draw&&top&&!K.noTake&&me.hand.length>=2?' glow':''}" data-k="disc" aria-label="ورقة الأرض">${top?cardH(top,'big'):'<small>الأرض</small>'}</button></div>
-  <div class="kst">${st}</div>${K.min===71&&!end?`<div class="kst" style="font-size:13px;color:var(--mute)">${K.top?`🔒 أعلى نزلة: ${K.top.v} (${K.top.name})`:'🔒 محبوسة: أول نزلة 71 وفوق'}</div>`:''}<div class="kmsg">${K.msg}</div>${endP}
-  <div class="ktable">${tbl}</div></div>${pend}
-  <div class="kme"><span class="av" style="font-size:24px">🧑</span><b>أنت${me.opened?' · نازل ✓':' · نزولك: '+req(me)}</b><span class="ks">${me.score}</span><button class="ksort" data-k="snd" aria-label="الصوت">${muted?'🔇':'🔊'}</button><button class="ksort" data-k="sort">${K.sortBy==='rank'?'رتّب بالشكل':'رتّب بالرقم'}</button></div>
-  <div class="hand">${me.hand.map(c=>cardH(c,'',K.sel.has(c.id),c.id===K.newId,true)).join('')}</div>
-  ${B.length?`<div class="kact">${B.map(b=>`<button data-k="${b[0]}"${b[2]?' class="g"':''}>${b[1]}</button>`).join('')}</div>`:''}`}
+ const hand=KHUI.arrange(me.hand,K.order||[]);
+ $('#board').innerHTML=`${endP}<div class="kfelt">${tbl}</div>${pend}
+  <div class="kme"><b>${me.opened?'نازل ✓':'نزولك: '+req(me)}</b><button class="ksort" data-k="snd" aria-label="الصوت">${muted?'🔇':'🔊'}</button><button class="ksort" data-k="sort">${K.sortBy==='rank'?'رتّب بالشكل':'رتّب بالرقم'}</button></div>
+  <div class="hand2" id="khand">${hand.map(c=>cardH(c,'',K.sel.has(c.id),c.id===K.newId,true)).join('')}</div>
+  ${B.length?`<div class="kact">${B.map(b=>`<button data-k="${b[0]}"${b[2]?' class="g"':''}>${b[1]}</button>`).join('')}</div>`:''}`;
+ const hd=$('#khand');KHUI.fit(hd);KHUI.bindHand(hd,id=>{K.sel.has(id)?K.sel.delete(id):K.sel.add(id);konRender()},ids=>{K.order=ids;konRender()})}
 if(location.hash)route();
 }
 </script>

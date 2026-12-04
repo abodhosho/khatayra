@@ -3,7 +3,6 @@
   'use strict';
   const $ = s => document.querySelector(s);
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const SU = ['♠', '♥', '♦', '♣'], RN = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   const REACTS = [['😂', 'هههههه'], ['😎', 'مين قدّي؟'], ['🤦‍♂️', 'شو هالحركة!'], ['🐢', 'عجّل يا زلمة'], ['🔥', 'نار يا حبيبي'], ['😭', 'ظلمتني'], ['🤡', 'بلا فلسفة'], ['🫡', 'احترامي']];
   const cfg = window.KH_CFG || null;
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
@@ -51,7 +50,7 @@
         break;
       case 'room': room = m; if (!m.started) roomView(); break;
       case 'state':
-        if (V && V.round !== m.v.round) { sel.clear(); selMeld = null; }
+        if (V && V.round !== m.v.round) { sel.clear(); selMeld = null; order = []; }
         V = m.v; if (V.turn !== V.me) { sel.clear(); }
         if (V.fx && sfx[V.fx]) sfx[V.fx]();
         gameView(); break;
@@ -117,24 +116,24 @@
   }
 
   // ---------- اللعب ----------
-  function cardH(c, cls, s, nw, btn) {
-    const red = !c.j && (c.s === 1 || c.s === 2), tag = btn ? 'button' : 'span';
-    return `<${tag} class="kc ${cls || ''}${red ? ' red' : ''}${c.j ? ' jk' : ''}${s ? ' sel' : ''}${nw ? ' nw' : ''}"${btn ? ` data-c="${c.id}"` : ''}>${c.j ? '<b>🃏</b>' : `<b>${RN[c.r]}</b><i>${SU[c.s]}︎</i>`}</${tag}>`;
-  }
-  function sortHand(h) { const R = sortBy === 'rank'; return h.slice().sort((a, b) => (a.j ? 1 : 0) - (b.j ? 1 : 0) || (R ? (a.r - b.r || a.s - b.s) : (a.s - b.s || a.r - b.r))); }
-  const val = g => { // قيمة نزلة (للعرض بس، السيرفر هو الحكم)
-    let s = 0; g.forEach(c => { s += c.j ? 0 : c.r === 1 ? 11 : c.r >= 11 ? 10 : c.r; }); return s; };
+  function cardH(c, cls, s, nw, btn) { return KHUI.card(c, { cls, sel: s, nw, btn }); }
+  let order = [];
+  const val = g => { let s = 0; g.forEach(c => { s += c.j ? 0 : c.r === 1 ? 11 : c.r >= 11 ? 10 : c.r; }); return s; };
   function gameView() {
     if (!V) return; $('#oreacts').hidden = false;
     const P = V.players, mi = V.me, end = V.phase === 'end', my = V.turn === mi && !end, cur = P[V.turn];
-    const order = []; for (let k = 1; k < V.n; k++) order.push((mi + k) % V.n);
-    const opp = order.map(k => { const p = P[k]; return `<div class="kp${V.turn === k && !end ? ' on' : ''}">${avatar(p)}<div><b>${esc(p.name)}${V.pairs && k === (mi + 2) % 4 ? ' (شريكك)' : ''}</b><small>${p.count} ورقة${p.opened ? ' · نازل ✓' : ''}${p.online ? '' : ' · 🤖 غايب'}</small></div><span class="ks">${p.score}</span></div>`; }).join('');
-    const draw = my && V.phase === 'draw', hand = sortHand(V.hand), meP = P[mi];
+    const draw = my && V.phase === 'draw', meP = P[mi];
+    if (!order.length) order = KHUI.sorted(V.hand, sortBy);
     const secs = V.deadline && my ? Math.max(0, Math.round((V.deadline - Date.now()) / 1000)) : 0;
     const st = end ? (V.winner != null ? (V.winner === mi ? 'خلّصت ورقك! ربحت الجولة 🎉' : esc(P[V.winner].name) + ' خلّص ورقه 😎') : 'خلصت الكومة')
       : my ? (V.phase === 'draw' ? 'دورك: اسحب من الكومة أو خود ورقة الأرض' : 'نقّي ورق ونزّل، أو نقّي ورقة وارميها') : esc(cur.name) + ' عم يلعب…';
-    const tbl = V.table.map((m, i) => `<button class="kmeld${selMeld === i ? ' sel' : ''}" data-m="${i}"><small>${esc(P[m.o].name)}</small><span class="row">${m.cards.map(c => cardH(c, 'mini')).join('')}</span></button>`).join('') || '<p class="kempty">لسا ما حدا نزل</p>';
-    const pend = V.pend.length ? `<div class="kpend"><small>نزلتك الأولى: <b>${V.pend.reduce((s, g) => s + val(g), 0)}+</b> من ${V.req}</small><div class="row">${V.pend.map(g => `<span class="grp">${g.map(c => cardH(c, 'mini')).join('')}</span>`).join('')}</div></div>` : '';
+    const center = `<div class="dd"><button class="dk" data-k="draw" aria-label="الكومة"><span class="pback${draw ? ' glow' : ''}"></span>${V.deck}</button>
+      <button class="dk" data-k="take" aria-label="ورقة الأرض">${V.disc ? cardH(V.disc, 'big' + (draw && !V.noTake && V.hand.length >= 2 ? ' glow' : '')) : '<span class="pempty"></span>'}الأرض</button></div>
+      <div class="kst">${st}${secs ? ` <span class="otimer" id="otimer">${secs}</span>` : ''}</div>
+      ${V.min === 71 && !end ? `<div class="kst" style="font-size:12px;color:var(--mute)">${V.top ? `🔒 أعلى نزلة: ${V.top.v} (${esc(V.top.name)})` : '🔒 أول نزلة 71 وفوق'}</div>` : ''}<div class="kmsg">${esc(msg)}</div>`;
+    const tbl = KHUI.table({ n: V.n, me: mi, turn: end ? -1 : V.turn, selMeld, table: V.table, center,
+      players: P.map((p, k) => ({ name: p.name + (p.online ? '' : ' 🤖'), pic: p.pic, av: p.av || (p.bot ? '🤖' : '🧑'), count: p.count, opened: p.opened, score: p.score, tag: V.pairs && k === (mi + 2) % 4 ? '(شريكك)' : '' })) });
+    const pend = V.pend.length ? `<div class="kpend"><small>نزلتك الأولى: <b>${V.pend.reduce((s, g) => s + val(g), 0)}+</b> من ${V.req}</small><div class="row">${V.pend.map(g => `<span class="mrow">${g.map(c => cardH(c, 'mini')).join('')}</span>`).join('')}</div></div>` : '';
     const B = [];
     if (my && V.phase === 'play') {
       if (sel.size >= 3) B.push(['meld', 'نزّل']);
@@ -152,23 +151,21 @@
         <p style="font-size:13px;color:#5b6b60;margin:8px 0 0">الأقل نقاط هو الأشطر. اللعبة بتخلص عند ${V.limit}.</p>
         <div class="kact"><button data-k="again">${V.over ? 'لعبة جديدة' : 'جولة جديدة'}</button><button class="g" data-k="leave">اطلع من الطاولة</button></div></div>`;
     }
-    box().innerHTML = `<div class="kopp">${opp}</div>
-      <div class="kfelt"><div class="kcenter"><button class="kdeck${draw ? ' glow' : ''}" data-k="draw"><span>${V.deck}</span><small>الكومة</small></button>
-      <button class="kdisc${draw && V.disc && !V.noTake && V.hand.length >= 2 ? ' glow' : ''}" data-k="take">${V.disc ? cardH(V.disc, 'big') : '<small>الأرض</small>'}</button></div>
-      <div class="kst">${st}${secs ? ` <span class="otimer" id="otimer">${secs}</span>` : ''}</div>
-      ${V.min === 71 && !end ? `<div class="kst" style="font-size:13px;color:var(--mute)">${V.top ? `🔒 أعلى نزلة: ${V.top.v} (${esc(V.top.name)})` : '🔒 محبوسة: أول نزلة 71 وفوق'}</div>` : ''}
-      <div class="kmsg">${esc(msg)}</div>${endP}<div class="ktable">${tbl}</div></div>${pend}
-      <div class="kme">${avatar(meP)}<b>أنت${meP.opened ? ' · نازل ✓' : ' · نزولك: ' + V.req}</b><span class="ks">${meP.score}</span>
+    const hand = KHUI.arrange(V.hand, order);
+    box().innerHTML = `${endP}<div class="kfelt">${tbl}</div>${pend}
+      <div class="kme"><b>${meP.opened ? 'نازل ✓' : 'نزولك: ' + V.req}</b>
         <button class="ksort" data-k="snd">${muted() ? '🔇' : '🔊'}</button><button class="ksort" data-k="sort">${sortBy === 'rank' ? 'رتّب بالشكل' : 'رتّب بالرقم'}</button></div>
-      <div class="hand">${hand.map(c => cardH(c, '', sel.has(c.id), c.id === V.newId, true)).join('')}</div>
+      <div class="hand2" id="ohand">${hand.map(c => cardH(c, '', sel.has(c.id), c.id === V.newId, true)).join('')}</div>
       ${B.length ? `<div class="kact">${B.map(b => `<button data-k="${b[0]}"${b[2] ? ' class="g"' : ''}>${b[1]}</button>`).join('')}</div>` : ''}`;
+    const hd = $('#ohand'); KHUI.fit(hd);
+    KHUI.bindHand(hd, id => { sel.has(id) ? sel.delete(id) : sel.add(id); gameView(); }, ids => { order = ids; gameView(); });
   }
   function click(e) {
     const t = e.target.closest('[data-c],[data-m],[data-k]'); if (!t || !V) return;
-    if (t.dataset.c !== undefined) { const id = +t.dataset.c; sel.has(id) ? sel.delete(id) : sel.add(id); return gameView(); }
+    if (t.dataset.c !== undefined) return;
     if (t.dataset.m !== undefined) { const i = +t.dataset.m; selMeld = selMeld === i ? null : i; return gameView(); }
     const k = t.dataset.k; msg = '';
-    if (k === 'sort') { sortBy = sortBy === 'rank' ? 'suit' : 'rank'; return gameView(); }
+    if (k === 'sort') { sortBy = sortBy === 'rank' ? 'suit' : 'rank'; order = KHUI.sorted(V.hand, sortBy); return gameView(); }
     if (k === 'snd') { store.set('kh_mute', muted() ? null : '1'); return gameView(); }
     if (k === 'leave') return send({ t: 'leave' });
     const o = { t: 'act', a: k, ids: [...sel], m: selMeld };
@@ -182,7 +179,8 @@
     const mine = V ? m.seat === V.me : false, name = V && V.players[m.seat] ? V.players[m.seat].name : room && room.seats[m.seat] ? room.seats[m.seat].name : '';
     st.querySelectorAll('.bub.' + (mine ? 'bot' : 'top')).forEach(x => x.remove());
     const d = document.createElement('div'); d.className = 'bub ' + (mine ? 'bot' : 'top');
-    d.innerHTML = `<i>${esc(m.e)}</i><div><small>${esc(name)}</small>${esc(m.txt)}</div>`; st.appendChild(d); setTimeout(() => d.remove(), 2500);
+    d.innerHTML = `<i>${esc(m.e)}</i><div><small>${esc(name)}</small>${esc(m.txt)}</div>`; st.appendChild(d);
+    if (!muted()) KHUI.speak(m.txt, { old: !mine }); setTimeout(() => d.remove(), 2500);
   }
 
   function init() {
