@@ -244,10 +244,10 @@ function toast(r,pos,host){const d=document.createElement('div');d.className='bu
 function say(r,pos,who){if(!(typeof muted!=='undefined'&&muted))KHUI.speak(r[1],{old:who!=='أنت'&&!/اللاعب/.test(who)});const st=$('#stage');st.querySelectorAll('.bub.'+pos).forEach(x=>x.remove());const d=document.createElement('div');d.className='bub '+pos;d.innerHTML=`<i>${r[0]}</i><div><small>${who}</small>${r[1]}</div>`;st.appendChild(d);setTimeout(()=>d.remove(),2500)}
 function botSay(list){ if(mode==='bot') setTimeout(()=>say(pick(list),'top','أبو صطيف'),250); }
 
-function open(id,fromHash){game=id;if(!fromHash&&location.hash!=='#'+id)location.hash=id;$('#home').hidden=true;$('#game').hidden=false;$('#gtitle').textContent={xo:'إكس أو',chess:'شطرنج',konkan:'كونكان'}[id];$('#undo').hidden=id==='xo';
+function open(id,fromHash){game=id;document.body.classList.toggle('kwide',id==='konkan');if(!fromHash&&location.hash!=='#'+id)location.hash=id;$('#home').hidden=true;$('#game').hidden=false;$('#gtitle').textContent={xo:'إكس أو',chess:'شطرنج',konkan:'كونكان'}[id];$('#undo').hidden=id==='xo';
  const isK=id==='konkan';$('.seg').hidden=isK;$('.players').hidden=isK;$('.acts').hidden=isK;$('#status').hidden=isK;$('#board').onclick=null;if(isK)K=null;newRound();scrollTo(0,0)}
-function goHome(){$('#game').hidden=true;$('#onl').hidden=true;$('#home').hidden=false;K=null;window.KHOnline&&KHOnline.close()}
-function openOnline(fromHash){if(!fromHash&&location.hash!=='#online')location.hash='online';$('#home').hidden=true;$('#game').hidden=true;$('#onl').hidden=false;window.KHOnline&&KHOnline.open();scrollTo(0,0)}
+function goHome(){document.body.classList.remove('kwide');$('#game').hidden=true;$('#onl').hidden=true;$('#home').hidden=false;K=null;window.KHOnline&&KHOnline.close()}
+function openOnline(fromHash){document.body.classList.add('kwide');if(!fromHash&&location.hash!=='#online')location.hash='online';$('#home').hidden=true;$('#game').hidden=true;$('#onl').hidden=false;window.KHOnline&&KHOnline.open();scrollTo(0,0)}
 window.KHOpenOnline=()=>openOnline();
 $('#oback').onclick=()=>{if(location.hash)history.back();else goHome()};
 $('#back').onclick=()=>{if(location.hash)history.back();else goHome()};
@@ -450,6 +450,14 @@ function konClick(e){
  else if(k==='meld'&&K.phase==='play'){const a=an(selC);
   if(!a)K.msg='هاي مو نزلة صحيحة 🤔';
   else{removeFrom(me,selC);K.sel.clear();sfx.place();K.flyOut={cards:selC,rs:selR,to:me.opened?'.tz-m':'.kpend'};if(me.opened){K.table.push({o:0,cards:a.order});K.didMeld=true}else K.pend.push(a.order)}}
+ else if(k==='meldall'&&K.phase==='play'){const gs=(K.HH?K.HH.groups:[]).map(g=>g.ids.map(id=>me.hand.find(c=>c.id===id))).filter(g=>g.every(Boolean)&&an(g));
+  const tot=gs.reduce((a,g)=>a+an(g).value,0)+pendSum();
+  if(!gs.length)K.msg='رتّب نزلاتك جنب بعض أول';
+  else if(!me.opened&&tot<req(me))K.msg=`مجموعك ${tot}، لازم ${req(me)}`;
+  else{const fr=gs.map(g=>g.map(c=>{const e=document.querySelector(`#khand [data-c="${c.id}"]`);return e&&e.getBoundingClientRect()}));
+   gs.forEach(g=>{removeFrom(me,g);K.table.push({o:0,cards:an(g).order})});K.pend.forEach(g=>K.table.push({o:0,cards:g}));K.pend=[];K.sel.clear();
+   if(!me.opened){me.opened=true;onOpen(me,tot);const b=K.players.find(p=>p.bot);if(b)setTimeout(()=>ksay(b,KQ.meOpen),300)}
+   K.didMeld=true;sfx.place();K.flyOut={cards:gs.flat(),rs:fr.flat(),to:'.tz-m'}}}
  else if(k==='ok'){const tot=pendSum();
   if(tot<req(me))K.msg=`مجموعك ${tot}، لازم ${req(me)} عالأقل`;
   else{K.pend.forEach(g=>K.table.push({o:0,cards:g}));K.pend=[];me.opened=true;onOpen(me,tot);K.didMeld=true;const b=K.players.find(p=>p.bot);if(b)setTimeout(()=>ksay(b,KQ.meOpen),300)}}
@@ -476,20 +484,22 @@ function konRender(){if(!K)return;if(KHUI.dragging){KHUI.pending=konRender;retur
   players:K.players.map((p,i)=>({name:p.name,av:p.av,count:p.hand.length,opened:p.opened,score:p.score,tag:K.pairs&&i===2?'(شريكك)':''}))});
  const pend=K.pend.length?`<div class="kpend"><small>نزلتك الأولى: <b>${pendSum()}</b> من ${req(me)}</small><div class="row">${K.pend.map(g=>`<span class="mrow">${g.map(c=>cardH(c,'mini')).join('')}</span>`).join('')}</div></div>`:'';
  const B=[];if(my&&K.phase==='play'){
-  if(K.sel.size>=3)B.push(['meld','نزّل']);
   if(K.selMeld!=null&&K.sel.size&&me.opened)B.push(['add','ضيف عالنزلة']);
   if(K.pend.length){B.push(['ok',`تأكيد النزلة (${pendSum()})`]);B.push(['cancel','إلغاء','g'])}
   if(K.must!=null&&!K.pend.length&&!K.didMeld&&me.hand.some(c=>c.id===K.must))B.push(['back','رجّع ورقة الأرض','g'])}
  const endP=end?`<div class="kend"><h3>${K.over?'خلصت اللعبة!':'نتيجة الجولة'} · ${K.min===71?'محبوسة 71':'كونكان 51'}</h3>${K.over?`<p style="font-size:20px;font-weight:700;margin:0 0 8px">${K.over}</p>`:''}<table>${K.players.map((p,i)=>`<tr><td>${p.av} ${p.name}${p===K.winner?' 🏆':''}</td><td class="n">+${K.res[i]}</td><td class="n">${p.score}</td></tr>`).join('')}</table>${K.pairs?`<p style="margin:8px 0 0;font-weight:700">فريقك: ${K.players[0].score+K.players[2].score} · فريقهن: ${K.players[1].score+K.players[3].score}</p>`:''}
   <p style="font-size:13px;color:#5b6b60;margin:8px 0 0">الأقل نقاط هو الأشطر. اللعبة بتخلص لما ${K.pairs?'فريق':'حدا'} يوصل ${K.min===71?771:551}.</p><div class="kact"><button data-k="again">${K.over?'لعبة جديدة':'جولة جديدة'}</button><button class="g" data-k="setup">غيّر عدد اللاعبين</button></div></div>`:'';
  const hand=KHUI.arrange(me.hand,K.order||[]),HH=KHUI.hand(hand,{sel:K.sel,newId:K.newId});
+ const prevR=K.snap&&K.snap.round===K.id?KHUI.rects($('#khand')):null;K.HH=HH;
+ const can=my&&K.phase==='play',useSel=K.sel.size>=3,selV=useSel?(KHUI.an(me.hand.filter(c=>K.sel.has(c.id)))||{value:0}).value:0,shown=(useSel?selV:HH.ready)+pendSum(),need=me.opened?0:req(me);
  $('#board').innerHTML=`${endP}<div class="kfelt">${tbl}</div>${pend}
   <div class="kme"><div class="hinfo"><span>بإيدك ${me.hand.length} ورقة</span><span class="${!me.opened&&HH.ready>=req(me)?'ok':''}">جاهز: ${HH.ready}${me.opened?'':' من '+req(me)}</span></div><span style="flex:1"></span><button class="ksort" data-k="snd" aria-label="الصوت">${muted?'🔇':'🔊'}</button><button class="ksort" data-k="sort">${K.sortBy==='rank'?'رتّب بالشكل':'رتّب بالرقم'}</button></div>
   <div class="hand2" id="khand">${HH.html}</div>
+  ${can?`<div class="kbar"><span class="ksum${shown>=need?' ok':''}">المجموع <b>${shown}</b>${me.opened?'':' / '+need}</span><button class="kgo" data-k="${useSel?'meld':'meldall'}"${(useSel?selV:HH.ready)?'':' disabled'}>${useSel?'انزل المنقّى':'انزل'}</button></div>`:''}
   ${B.length?`<div class="kact">${B.map(b=>`<button data-k="${b[0]}"${b[2]?' class="g"':''}>${b[1]}</button>`).join('')}</div>`:''}`;
  const now={round:K.id,counts:K.players.map((p,i)=>p.hand.length+(i===0?K.pend.reduce((a,g)=>a+g.length,0):0)),top:top?top.id:null,topCard:top,discN:K.disc.length,thrower:(K.turn+K.n-1)%K.n};
  KHUI.diff(K.snap,now,0);K.snap=now;
- const hd=$('#khand');KHUI.fit(hd);KHUI.bindHand(hd,id=>{K.sel.has(id)?K.sel.delete(id):K.sel.add(id);konRender()},ids=>{K.order=ids;konRender()},g=>{K.sel=new Set(HH.groups[g].ids);konRender()},(id,r)=>konThrow(id,r),(id,m,r)=>konDrop(id,m,r),(id,m)=>{const c=me.hand.find(x=>x.id===id);return me.opened&&K.turn===0&&K.phase==='play'&&c&&!!KHUI.an([...K.table[m].cards,c])})}
+ const hd=$('#khand');KHUI.fit(hd);KHUI.flip(hd,prevR);KHUI.bindHand(hd,id=>{K.sel.has(id)?K.sel.delete(id):K.sel.add(id);konRender()},ids=>{K.order=ids;konRender()},g=>{K.sel=new Set(HH.groups[g].ids);konRender()},(id,r)=>konThrow(id,r),(id,m,r)=>konDrop(id,m,r),(id,m)=>{const c=me.hand.find(x=>x.id===id);return me.opened&&K.turn===0&&K.phase==='play'&&c&&!!KHUI.an([...K.table[m].cards,c])})}
 function konDrop(id,m,r){const me=K.players[0];
  if(K.turn!==0||K.phase==='end'){K.msg='استنى دورك لتوزّع';return konRender()}
  if(K.phase==='draw'){K.msg='اسحب ورقة أول';return konRender()}

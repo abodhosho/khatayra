@@ -129,7 +129,7 @@
 
   // ---------- اللعب ----------
   function cardH(c, cls, s, nw, btn) { return KHUI.card(c, { cls, sel: s, nw, btn }); }
-  let order = [];
+  let order = [], lastRound = null, lastHH = null;
   const val = g => { let s = 0; g.forEach(c => { s += c.j ? 0 : c.r === 1 ? 11 : c.r >= 11 ? 10 : c.r; }); return s; };
   function gameView() {
     if (!V) return; if (KHUI.dragging) { KHUI.pending = gameView; return; } $('#oreacts').hidden = false;
@@ -148,7 +148,6 @@
     const pend = V.pend.length ? `<div class="kpend"><small>نزلتك الأولى: <b>${V.pend.reduce((s, g) => s + val(g), 0)}+</b> من ${V.req}</small><div class="row">${V.pend.map(g => `<span class="mrow">${g.map(c => cardH(c, 'mini')).join('')}</span>`).join('')}</div></div>` : '';
     const B = [];
     if (my && V.phase === 'play') {
-      if (sel.size >= 3) B.push(['meld', 'نزّل']);
       if (selMeld != null && sel.size && meP.opened) B.push(['add', 'ضيف عالنزلة']);
       if (V.pend.length) { B.push(['ok', 'تأكيد النزلة']); B.push(['cancel', 'إلغاء', 'g']); }
       if (V.must != null && !V.pend.length && !V.didMeld && V.hand.some(c => c.id === V.must)) B.push(['back', 'رجّع ورقة الأرض', 'g']);
@@ -163,12 +162,15 @@
         <div class="kact"><button data-k="again">${V.over ? 'لعبة جديدة' : 'جولة جديدة'}</button><button class="g" data-k="leave">اطلع من الطاولة</button></div></div>`;
     }
     const hand = KHUI.arrange(V.hand, order), HH = KHUI.hand(hand, { sel, newId: V.newId });
+    const prevR = lastRound === V.round ? KHUI.rects($('#ohand')) : null; lastRound = V.round; lastHH = HH;
+    const can = my && V.phase === 'play', useSel = sel.size >= 3, selC = V.hand.filter(c => sel.has(c.id)), selV = useSel ? (KHUI.an(selC) || { value: 0 }).value : 0, pendV = V.pend.reduce((a, g) => a + val(g), 0), shown = (useSel ? selV : HH.ready) + pendV, need = meP.opened ? 0 : V.req;
     box().innerHTML = `${endP}<div class="kfelt">${tbl}</div>${pend}
       <div class="kme"><div class="hinfo"><span>بإيدك ${V.hand.length} ورقة</span><span class="${!meP.opened && HH.ready >= V.req ? 'ok' : ''}">جاهز: ${HH.ready}${meP.opened ? '' : ' من ' + V.req}</span></div><span style="flex:1"></span>
         <button class="ksort" data-k="snd">${muted() ? '🔇' : '🔊'}</button><button class="ksort" data-k="sort">${sortBy === 'rank' ? 'رتّب بالشكل' : 'رتّب بالرقم'}</button></div>
       <div class="hand2" id="ohand">${HH.html}</div>
+      ${can ? `<div class="kbar"><span class="ksum${shown >= need ? ' ok' : ''}">المجموع <b>${shown}</b>${meP.opened ? '' : ' / ' + need}</span><button class="kgo" data-k="${useSel ? 'meld' : 'meldall'}"${(useSel ? selV : HH.ready) ? '' : ' disabled'}>${useSel ? 'انزل المنقّى' : 'انزل'}</button></div>` : ''}
       ${B.length ? `<div class="kact">${B.map(b => `<button data-k="${b[0]}"${b[2] ? ' class="g"' : ''}>${b[1]}</button>`).join('')}</div>` : ''}`;
-    const hd = $('#ohand'); KHUI.fit(hd);
+    const hd = $('#ohand'); KHUI.fit(hd); KHUI.flip(hd, prevR);
     KHUI.bindHand(hd, id => { sel.has(id) ? sel.delete(id) : sel.add(id); gameView(); }, ids => { order = ids; gameView(); }, g => { sel = new Set(HH.groups[g].ids); gameView(); }, (id, r) => {
       if (V.turn !== V.me || V.phase === 'end') return;
       if (V.phase === 'draw') { msg = 'اسحب ورقة أول، بعدين ارمي'; return gameView(); }
@@ -191,6 +193,16 @@
     if (k === 'sort') { sortBy = sortBy === 'rank' ? 'suit' : 'rank'; order = KHUI.sorted(V.hand, sortBy); return gameView(); }
     if (k === 'snd') { store.set('kh_mute', muted() ? null : '1'); return gameView(); }
     if (k === 'leave') return send({ t: 'leave' });
+    if (k === 'meldall') {
+      const gs = (lastHH ? lastHH.groups : []).map(g => g.ids.map(id => V.hand.find(c => c.id === id))).filter(g => g.every(Boolean));
+      const tot = gs.reduce((a, g) => a + (KHUI.an(g) || { value: 0 }).value, 0) + V.pend.reduce((a, g) => a + val(g), 0);
+      if (!gs.length) { msg = 'رتّب نزلاتك جنب بعض أول'; return gameView(); }
+      if (!V.players[V.me].opened && tot < V.req) { msg = `مجموعك ${tot}، لازم ${V.req}`; return gameView(); }
+      gs.flat().forEach((c, i) => { const e = document.querySelector(`#ohand [data-c="${c.id}"]`); if (e) setTimeout(() => KHUI.fly(c, e.getBoundingClientRect(), document.querySelector('.tz-m'), null, { norot: true }), i * 30); });
+      gs.forEach(g => send({ t: 'act', a: 'meld', ids: g.map(c => c.id) }));
+      if (!V.players[V.me].opened) send({ t: 'act', a: 'ok' });
+      sel.clear(); return;
+    }
     const o = { t: 'act', a: k, ids: [...sel], m: selMeld };
     if ((k === 'meld' || k === 'add') && V.turn === V.me && sel.size) {
       const to = k === 'add' && selMeld != null ? document.querySelector(`[data-m="${selMeld}"]`) : document.querySelector('.tz-m');

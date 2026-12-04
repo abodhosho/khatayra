@@ -14,6 +14,11 @@
 .pc .co.br{top:auto;left:auto;bottom:calc(var(--w)*.06);right:calc(var(--w)*.07);transform:rotate(180deg)}
 .pc .mid{position:absolute;inset:22% 16% 22% 22%;display:grid;place-items:center;font-size:calc(var(--w)*.56)}
 .pc .mid.ace{font-size:calc(var(--w)*.8)}
+.pc .mid.pips{inset:12% 19% 12% 19%;display:block}
+.pc .mid.pips i{position:absolute;font-style:normal;font-size:calc(var(--w)*.2);line-height:1;transform:translate(-50%,-50%)}
+.pc .mid.pips i.dn{transform:translate(-50%,-50%) rotate(180deg)}
+.pc .mid.face em{font-style:normal}
+.pc .mid.face{background:repeating-linear-gradient(45deg,rgba(200,25,43,.12) 0 3px,rgba(245,197,66,.25) 3px 6px)}
 .pc .mid.face{inset:20% 14% 20% 20%;border:2px solid currentColor;border-radius:6px;background:linear-gradient(160deg,rgba(245,197,66,.35),rgba(245,197,66,.08));font-size:calc(var(--w)*.5)}
 .pc .mid.face small{position:absolute;bottom:2px;font-size:calc(var(--w)*.2)}
 .pc.jk{background:linear-gradient(160deg,#fff6d6,#ffd86b);color:#5b1f9c}
@@ -64,9 +69,18 @@
 .tmid .dk{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;color:#fff;font-weight:700;font-size:12px}
 .tz-r .tzh,.tz-l .tzh{flex-wrap:wrap}.tz-r .tzh b,.tz-l .tzh b{flex-basis:100%;order:3;white-space:normal;font-size:12px}
 .pempty{flex:none;width:64px;aspect-ratio:5/7.2;border-radius:8px;border:2px dashed rgba(255,255,255,.5);background:rgba(0,0,0,.35)}
+@media(min-width:820px){.kwide .wrap{max-width:1180px}.kwide .tbl{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)}.kwide .kfelt{min-height:300px}.kwide .reacts{grid-template-columns:repeat(8,minmax(0,1fr))}.kwide .reacts button{min-height:46px}.kwide .tzm .pc.mini{--w:34px}}
+.kbar{display:flex;align-items:center;gap:8px;margin-top:10px}
+.ksum{background:rgba(0,0,0,.4);border-radius:12px;padding:8px 12px;font-weight:700;white-space:nowrap}.ksum b{color:#f5c542}.ksum.ok b{color:#4ade80}
+.kgo{flex:1;min-height:50px;border-radius:14px;font:700 20px Lalezar,Tajawal,sans-serif;background:linear-gradient(#e2b64a,#b8892a);color:#2b1d05;box-shadow:0 5px 0 #7d5b14}
+.kgo:disabled{opacity:.45}
 @media(max-width:420px){.tbl{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}.tz-r .tzm,.tz-l .tzm{gap:4px}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
+  const PIPS = { 2: [[50, 16], [50, 84]], 3: [[50, 16], [50, 50], [50, 84]], 4: [[27, 16], [73, 16], [27, 84], [73, 84]] };
+  PIPS[5] = [...PIPS[4], [50, 50]]; PIPS[6] = [...PIPS[4], [27, 50], [73, 50]]; PIPS[7] = [...PIPS[6], [50, 33]]; PIPS[8] = [...PIPS[7], [50, 67]];
+  PIPS[9] = [[27, 16], [73, 16], [27, 38], [73, 38], [27, 62], [73, 62], [27, 84], [73, 84], [50, 50]];
+  PIPS[10] = [[27, 16], [73, 16], [27, 38], [73, 38], [27, 62], [73, 62], [27, 84], [73, 84], [50, 27], [50, 73]];
   function card(c, o) {
     o = o || {};
     const cls = ['pc', o.cls || '', o.sel ? 'sel' : '', o.nw ? 'nw' : ''];
@@ -74,7 +88,8 @@
     const tag = o.btn ? 'button' : 'span';
     if (c.j) return `<${tag} class="${cls.join(' ')} jk"${attr} aria-label="جوكر"><span class="art"></span><span class="co"><b>J</b><i>★</i></span><span class="co br"><b>J</b><i>★</i></span></${tag}>`;
     const red = c.s === 1 || c.s === 2, s = SU[c.s] + V, r = RN[c.r];
-    const mid = c.r === 1 ? `<span class="mid ace">${s}</span>` : c.r >= 11 ? `<span class="mid face">${FACE[c.r]}${V}<small>${s}</small></span>` : `<span class="mid">${s}</span>`;
+    const mid = c.r === 1 ? `<span class="mid ace">${s}</span>` : c.r >= 11 ? `<span class="mid face"><em>${FACE[c.r]}${V}</em><small>${s}</small></span>`
+      : `<span class="mid pips">${PIPS[c.r].map(([x, y]) => `<i style="left:${x}%;top:${y}%"${y > 55 ? ' class="dn"' : ''}>${s}</i>`).join('')}</span>`;
     return `<${tag} class="${cls.join(' ')}${red ? ' red' : ''}"${attr} aria-label="${r} ${SU[c.s]}"><span class="co"><b>${r}</b><i>${s}</i></span>${mid}<span class="co br"><b>${r}</b><i>${s}</i></span></${tag}>`;
   }
 
@@ -116,10 +131,10 @@
   function fit(el) { // بيراكب الورق حسب عرض الشاشة
     if (!el) return;
     const n = el.querySelectorAll('.pc').length; if (!n) return;
-    const W = el.clientWidth - 8 - el.querySelectorAll('.grp2').length * 10, w = Math.min(64, Math.max(46, W / 7.2));
+    const W = el.clientWidth - 8 - el.querySelectorAll('.grp2').length * 10, cap = W > 700 ? 92 : 64, w = Math.min(cap, Math.max(46, W > 700 ? W / (1 + (n - 1) * .66) : W / 7.2));
     el.style.setProperty('--hw', w + 'px');
     const ov = n > 1 ? Math.max(0, (n * w - W) / (n - 1)) : 0;
-    el.style.setProperty('--ov', Math.min(ov, w * .68) + 'px');
+    el.style.setProperty('--ov', Math.min(ov, w * .68) + 'px'); el.style.minHeight = (w * 1.44 + 50) + 'px';
   }
   // سحب الورق لترتيبه: onTap(id) للتنقاية، onOrder(ids) لما يتغيّر الترتيب
   function bindHand(el, onTap, onOrder, onGroup, onDouble, onDrop, canDrop) {
@@ -237,6 +252,18 @@
     setTimeout(() => mine.forEach(c => c.style.visibility = ''), t + 400);
   }
 
+  // حركة ناعمة لما الورق يغيّر مكانه
+  function rects(el) { const m = new Map(); if (el) el.querySelectorAll('.pc').forEach(c => m.set(c.dataset.c, c.getBoundingClientRect())); return m; }
+  function flip(el, prev) {
+    if (!el || !prev || !prev.size) return;
+    el.querySelectorAll('.pc').forEach(c => {
+      const o = prev.get(c.dataset.c); if (!o) return; const n = c.getBoundingClientRect();
+      const dx = o.left - n.left, dy = o.top - n.top; if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      c.style.transition = 'none'; c.style.translate = `${dx}px ${dy}px`;
+      requestAnimationFrame(() => { c.style.transition = 'translate .24s cubic-bezier(.3,.7,.3,1)'; c.style.translate = '0 0'; setTimeout(() => { c.style.transition = ''; c.style.translate = ''; }, 280); });
+    });
+  }
+
   // ---------- الطاولة حول اللاعبين ----------
   // o: {n, me, turn, players:[{name, pic, av, count, opened, score, tag}], table:[{o,cards}], selMeld, center}
   function table(o) {
@@ -271,5 +298,5 @@
     } catch (e) {}
   }
 
-  window.KHUI = { dragging: false, pending: null, deal, fly, arrive, diff, card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
+  window.KHUI = { dragging: false, pending: null, rects, flip, deal, fly, arrive, diff, card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
 })();
