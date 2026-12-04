@@ -489,7 +489,16 @@ function konRender(){if(!K)return;if(KHUI.dragging){KHUI.pending=konRender;retur
   ${B.length?`<div class="kact">${B.map(b=>`<button data-k="${b[0]}"${b[2]?' class="g"':''}>${b[1]}</button>`).join('')}</div>`:''}`;
  const now={round:K.id,counts:K.players.map((p,i)=>p.hand.length+(i===0?K.pend.reduce((a,g)=>a+g.length,0):0)),top:top?top.id:null,topCard:top,discN:K.disc.length,thrower:(K.turn+K.n-1)%K.n};
  KHUI.diff(K.snap,now,0);K.snap=now;
- const hd=$('#khand');KHUI.fit(hd);KHUI.bindHand(hd,id=>{K.sel.has(id)?K.sel.delete(id):K.sel.add(id);konRender()},ids=>{K.order=ids;konRender()},g=>{K.sel=new Set(HH.groups[g].ids);konRender()},(id,r)=>konThrow(id,r))}
+ const hd=$('#khand');KHUI.fit(hd);KHUI.bindHand(hd,id=>{K.sel.has(id)?K.sel.delete(id):K.sel.add(id);konRender()},ids=>{K.order=ids;konRender()},g=>{K.sel=new Set(HH.groups[g].ids);konRender()},(id,r)=>konThrow(id,r),(id,m,r)=>konDrop(id,m,r),(id,m)=>{const c=me.hand.find(x=>x.id===id);return me.opened&&K.turn===0&&K.phase==='play'&&c&&!!KHUI.an([...K.table[m].cards,c])})}
+function konDrop(id,m,r){const me=K.players[0];
+ if(K.turn!==0||K.phase==='end'){K.msg='استنى دورك لتوزّع';return konRender()}
+ if(K.phase==='draw'){K.msg='اسحب ورقة أول';return konRender()}
+ if(!me.opened){K.msg='لازم تنزل أول، بعدين بتقدر توزّع عالنزلات';return konRender()}
+ const c=me.hand.find(x=>x.id===id),t=K.table[m],a=c&&t&&an([...t.cards,c]);
+ if(!a){K.msg='هالورقة ما بتركب عهالنزلة';return konRender()}
+ t.cards=a.order;removeFrom(me,[c]);K.sel.delete(id);K.didMeld=true;sfx.place();
+ if(!me.hand.length)return endRound(me);
+ konRender();KHUI.fly(c,r,document.querySelector(`[data-m="${m}"]`),null,{norot:true})}
 function konThrow(id,r){const me=K.players[0];if(K.turn!==0||K.phase==='end'||K.phase==='wait')return;
  if(K.phase==='draw'){K.msg='اسحب ورقة أول، بعدين ارمي';return konRender()}
  if(K.pend.length){K.msg='أكّد نزلتك أو ألغيها أول';return konRender()}

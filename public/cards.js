@@ -55,6 +55,8 @@
 .tzh .av{width:22px;height:22px;border-radius:50%;object-fit:cover;font-size:18px;line-height:22px;text-align:center;flex:none}
 .tzm{display:flex;flex-wrap:wrap;gap:6px}
 .tzm .ml{padding:3px;border-radius:8px;border:2px solid transparent;background:rgba(255,255,255,.08)}
+.tzm .ml.drop{border-color:#4ade80;background:rgba(74,222,128,.35);transform:scale(1.12)}
+.tzm .ml.nodrop{border-color:#ff6b5b;background:rgba(255,107,91,.3)}
 .tzm .ml.sel{border-color:#f5c542;background:rgba(245,197,66,.25)}
 .tzm .none{font-size:11px;color:#9fb8aa}
 .tmid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
@@ -120,10 +122,11 @@
     el.style.setProperty('--ov', Math.min(ov, w * .68) + 'px');
   }
   // سحب الورق لترتيبه: onTap(id) للتنقاية، onOrder(ids) لما يتغيّر الترتيب
-  function bindHand(el, onTap, onOrder, onGroup, onDouble) {
+  function bindHand(el, onTap, onOrder, onGroup, onDouble, onDrop, canDrop) {
     if (!el || el._kh) return; el._kh = 1;
     let d = null;
     let zb = null;
+    const meldAt = (x, y) => { for (const m of document.querySelectorAll('.ml[data-m]')) { const r = m.getBoundingClientRect(); if (x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 14 && y <= r.bottom + 14) return m; } return null; };
     const clear = () => { el.querySelectorAll('.pc').forEach(c => c.classList.remove('nb', 'gl', 'gr')); };
     const unzoom = () => { if (zb) { zb.remove(); zb = null; } };
     const zoom = (others, k, dc) => {
@@ -133,11 +136,17 @@
       zb.innerHTML = (k === 0 ? '<span class="end">أول الإيد</span>' : '') + L.map(cl).join('') + `<span class="slot">${cl(dc)}</span>` + Rt.map(cl).join('') + (k >= others.length ? '<span class="end">آخر الإيد</span>' : '');
       const hr = el.getBoundingClientRect(); zb.style.top = Math.max(8, hr.top - 200) + 'px';
     };
-    const slot = x => { let k = 0; for (const c of el.querySelectorAll('.pc')) { if (c === d.c) continue; const r = c.getBoundingClientRect(); if (x > r.left + r.width / 2) k++; } return k; };
-    el.addEventListener('click', e => { const g = e.target.closest('[data-g]'); if (g && onGroup) onGroup(+g.dataset.g); });
+    const slot = x => { let k = 0; for (const c of el.querySelectorAll('.pc')) { if (d.ex.has(c)) continue; const r = c.getBoundingClientRect(); if (x > r.left + r.width / 2) k++; } return k; };
+    el.addEventListener('click', e => { const g = e.target.closest('[data-g]'); if (g && onGroup && !el._moved) onGroup(+g.dataset.g); el._moved = false; });
     el.addEventListener('pointerdown', e => {
+      const gb = e.target.closest('.gv');
+      if (gb && el.contains(gb)) { // سحب المجموعة كلها من رقمها
+        const w = gb.closest('.grp2'), cs = [...w.querySelectorAll('.pc')];
+        d = { c: w, group: cs.map(x => +x.dataset.c), ex: new Set(cs), x0: e.clientX, y0: e.clientY, moved: false, k: -1, gb };
+        KHUI.dragging = true; try { gb.setPointerCapture(e.pointerId); } catch (x) {} return;
+      }
       const c = e.target.closest('.pc'); if (!c || !el.contains(c)) return;
-      d = { c, x0: e.clientX, y0: e.clientY, moved: false, id: +c.dataset.c, k: -1 }; KHUI.dragging = true;
+      d = { c, ex: new Set([c]), x0: e.clientX, y0: e.clientY, moved: false, id: +c.dataset.c, k: -1 }; KHUI.dragging = true;
       try { c.setPointerCapture(e.pointerId); } catch (x) {}
     });
     el.addEventListener('pointermove', e => {
@@ -145,10 +154,14 @@
       const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
       if (!d.moved && Math.hypot(dx, dy) < 8) return;
       if (!d.moved) { d.moved = true; KHUI.dragging = true; d.c.classList.add('drag'); el.classList.add('dragging'); const w = d.c.closest('.grp2'); if (w) w.style.zIndex = 30; }
-      d.c.style.transform = `translate(${dx}px,${Math.min(-95, dy - 95)}px) scale(1.1)`;
+      d.c.style.transform = d.group ? `translate(${dx}px,${Math.min(-60, dy - 60)}px)` : `translate(${dx}px,${Math.min(-95, dy - 95)}px) scale(1.1)`;
+      const over = onDrop && !d.group ? meldAt(e.clientX, e.clientY - 60) : null;
+      document.querySelectorAll('.ml.drop,.ml.nodrop').forEach(m => m.classList.remove('drop', 'nodrop'));
+      d.m = over ? +over.dataset.m : null;
+      if (over) { over.classList.add(canDrop && canDrop(d.id, d.m) ? 'drop' : 'nodrop'); unzoom(); clear(); d.k = -2; return; }
       const k = slot(e.clientX); if (k === d.k) return; d.k = k;
-      clear(); const others = [...el.querySelectorAll('.pc')].filter(c => c !== d.c);
-      zoom(others, k, d.c);
+      clear(); const others = [...el.querySelectorAll('.pc')].filter(c => !d.ex.has(c));
+      if (!d.group) zoom(others, k, d.c);
       others.forEach((c, i) => c.classList.add(i < k ? 'gl' : 'gr'));
       if (others[k - 1]) { others[k - 1].classList.remove('gl'); others[k - 1].classList.add('nb'); }
       if (others[k]) { others[k].classList.remove('gr'); others[k].classList.add('nb'); }
@@ -156,13 +169,18 @@
     const end = e => {
       if (!d) return; const x = d; d = null; clear(); unzoom(); el.classList.remove('dragging'); KHUI.dragging = false;
       const fl = () => { if (KHUI.pending) { const f = KHUI.pending; KHUI.pending = null; f(); } };
+      if (x.group) { if (!x.moved) { fl(); return; } el._moved = true; x.c.classList.remove('drag'); x.c.style.transform = '';
+        const ids = [...el.querySelectorAll('.pc')].map(c => +c.dataset.c).filter(i => !x.group.includes(i));
+        ids.splice(x.k < 0 ? ids.length : x.k, 0, ...x.group); onOrder(ids); fl(); return; }
       if (!x.moved) {
         const now = Date.now();
         if (onDouble && KHUI._lt && KHUI._lt.id === x.id && now - KHUI._lt.t < 380) { KHUI._lt = null; const r = x.c.getBoundingClientRect(); onDouble(x.id, r, x.c); fl(); return; }
         KHUI._lt = { id: x.id, t: now }; onTap(x.id); fl(); return;
       }
+      document.querySelectorAll('.ml.drop,.ml.nodrop').forEach(m => m.classList.remove('drop', 'nodrop'));
+      if (x.m != null && onDrop) { x.c.classList.remove('drag'); x.c.style.transform = ''; onDrop(x.id, x.m, x.c.getBoundingClientRect()); fl(); return; }
       const ids = [...el.querySelectorAll('.pc')].map(c => +c.dataset.c).filter(i => i !== x.id);
-      ids.splice(x.k < 0 ? ids.length : x.k, 0, x.id); x.c.classList.remove('drag'); x.c.style.transform = '';
+      ids.splice(x.k < 0 ? (x.k === -2 ? ids.length : ids.length) : x.k, 0, x.id); x.c.classList.remove('drag'); x.c.style.transform = '';
       onOrder(ids); fl();
     };
     el.addEventListener('pointerup', end);

@@ -175,7 +175,13 @@
       const c = V.hand.find(x => x.id === id); if (!c) return;
       if (!V.pend.length && !(V.must != null && V.hand.some(x => x.id === V.must))) KHUI.fly(c, r, document.querySelector('[data-k=take]'));
       sel.delete(id); send({ t: 'act', a: 'throw', ids: [id] });
-    });
+    }, (id, m, r) => {
+      if (V.turn !== V.me || V.phase === 'end') { msg = 'استنى دورك لتوزّع'; return gameView(); }
+      if (V.phase === 'draw') { msg = 'اسحب ورقة أول'; return gameView(); }
+      if (!V.players[V.me].opened) { msg = 'لازم تنزل أول، بعدين بتقدر توزّع عالنزلات'; return gameView(); }
+      const c = V.hand.find(x => x.id === id); if (c) KHUI.fly(c, r, document.querySelector(`[data-m="${m}"]`), null, { norot: true });
+      sel.delete(id); send({ t: 'act', a: 'add', ids: [id], m });
+    }, (id, m) => { const c = V.hand.find(x => x.id === id); return V.turn === V.me && V.phase === 'play' && V.players[V.me].opened && c && !!KHUI.an([...V.table[m].cards, c]); });
   }
   function click(e) {
     const t = e.target.closest('[data-c],[data-m],[data-k]'); if (!t || !V) return;
