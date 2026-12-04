@@ -126,7 +126,7 @@
     if (!order.length) order = KHUI.sorted(V.hand, sortBy);
     const secs = V.deadline && my ? Math.max(0, Math.round((V.deadline - Date.now()) / 1000)) : 0;
     const st = end ? (V.winner != null ? (V.winner === mi ? 'خلّصت ورقك! ربحت الجولة 🎉' : esc(P[V.winner].name) + ' خلّص ورقه 😎') : 'خلصت الكومة')
-      : my ? (V.phase === 'draw' ? 'دورك: اسحب من الكومة أو خود ورقة الأرض' : 'نقّي ورق ونزّل، أو نقّي ورقة وارميها') : esc(cur.name) + ' عم يلعب…';
+      : my ? (V.phase === 'draw' ? 'دورك: اسحب من الكومة أو خود ورقة الأرض' : 'نقّي ورق ونزّل، ودقّ دقتين عالورقة لترميها') : esc(cur.name) + ' عم يلعب…';
     const center = `<div class="dd"><button class="dk" data-k="draw" aria-label="الكومة"><span class="pback${draw ? ' glow' : ''}"></span>${V.deck}</button>
       <button class="dk" data-k="take" aria-label="ورقة الأرض">${V.disc ? cardH(V.disc, 'big' + (draw && !V.noTake && V.hand.length >= 2 ? ' glow' : '')) : '<span class="pempty"></span>'}الأرض</button></div>
       <div class="kst">${st}${secs ? ` <span class="otimer" id="otimer">${secs}</span>` : ''}</div>
@@ -138,7 +138,6 @@
     if (my && V.phase === 'play') {
       if (sel.size >= 3) B.push(['meld', 'نزّل']);
       if (selMeld != null && sel.size && meP.opened) B.push(['add', 'ضيف عالنزلة']);
-      if (sel.size === 1) B.push(['throw', 'ارمي']);
       if (V.pend.length) { B.push(['ok', 'تأكيد النزلة']); B.push(['cancel', 'إلغاء', 'g']); }
       if (V.must != null && !V.pend.length && !V.didMeld && V.hand.some(c => c.id === V.must)) B.push(['back', 'رجّع ورقة الأرض', 'g']);
     }
@@ -158,7 +157,13 @@
       <div class="hand2" id="ohand">${HH.html}</div>
       ${B.length ? `<div class="kact">${B.map(b => `<button data-k="${b[0]}"${b[2] ? ' class="g"' : ''}>${b[1]}</button>`).join('')}</div>` : ''}`;
     const hd = $('#ohand'); KHUI.fit(hd);
-    KHUI.bindHand(hd, id => { sel.has(id) ? sel.delete(id) : sel.add(id); gameView(); }, ids => { order = ids; gameView(); }, g => { sel = new Set(HH.groups[g].ids); gameView(); });
+    KHUI.bindHand(hd, id => { sel.has(id) ? sel.delete(id) : sel.add(id); gameView(); }, ids => { order = ids; gameView(); }, g => { sel = new Set(HH.groups[g].ids); gameView(); }, (id, r) => {
+      if (V.turn !== V.me || V.phase === 'end') return;
+      if (V.phase === 'draw') { msg = 'اسحب ورقة أول، بعدين ارمي'; return gameView(); }
+      const c = V.hand.find(x => x.id === id); if (!c) return;
+      if (!V.pend.length && !(V.must != null && V.hand.some(x => x.id === V.must))) KHUI.fly(c, r, document.querySelector('[data-k=take]'));
+      sel.delete(id); send({ t: 'act', a: 'throw', ids: [id] });
+    });
   }
   function click(e) {
     const t = e.target.closest('[data-c],[data-m],[data-k]'); if (!t || !V) return;

@@ -464,7 +464,7 @@ function konClick(e){
 
 function cardH(c,cls='',sel,nw,btn){return KHUI.card(c,{cls,sel,nw,btn})}
 function konRender(){if(!K)return;if(KHUI.dragging){KHUI.pending=konRender;return}const me=K.players[0],end=K.phase==='end',my=K.turn===0&&!end,cur=K.players[K.turn],top=K.disc[K.disc.length-1],draw=my&&K.phase==='draw';
- const st=end?(K.winner?(K.winner===me?'خلّصت ورقك! ربحت الجولة 🎉':K.winner.name+' خلّص ورقه 😎'):'خلصت الكومة، الجولة انتهت'):my?(K.phase==='draw'?'دورك: اسحب من الكومة أو خود ورقة الأرض':'نقّي ورق ونزّل، أو نقّي ورقة وارميها'):cur.name+' عم يلعب…';
+ const st=end?(K.winner?(K.winner===me?'خلّصت ورقك! ربحت الجولة 🎉':K.winner.name+' خلّص ورقه 😎'):'خلصت الكومة، الجولة انتهت'):my?(K.phase==='draw'?'دورك: اسحب من الكومة أو خود ورقة الأرض':'نقّي ورق ونزّل، ودقّ دقتين عالورقة لترميها'):cur.name+' عم يلعب…';
  const center=`<div class="dd"><button class="dk" data-k="deck" aria-label="الكومة"><span class="pback${draw?' glow':''}"></span>${K.deck.length}</button>
   <button class="dk" data-k="disc" aria-label="ورقة الأرض">${top?cardH(top,'big'+(draw&&!K.noTake&&me.hand.length>=2?' glow':'')):'<span class="pempty"></span>'}الأرض</button></div>
   <div class="kst">${st}</div>${K.min===71&&!end?`<div class="kst" style="font-size:12px;color:var(--mute)">${K.top?`🔒 أعلى نزلة: ${K.top.v} (${K.top.name})`:'🔒 أول نزلة 71 وفوق'}</div>`:''}<div class="kmsg">${K.msg}</div>`;
@@ -474,7 +474,6 @@ function konRender(){if(!K)return;if(KHUI.dragging){KHUI.pending=konRender;retur
  const B=[];if(my&&K.phase==='play'){
   if(K.sel.size>=3)B.push(['meld','نزّل']);
   if(K.selMeld!=null&&K.sel.size&&me.opened)B.push(['add','ضيف عالنزلة']);
-  if(K.sel.size===1)B.push(['throw','ارمي']);
   if(K.pend.length){B.push(['ok',`تأكيد النزلة (${pendSum()})`]);B.push(['cancel','إلغاء','g'])}
   if(K.must!=null&&!K.pend.length&&!K.didMeld&&me.hand.some(c=>c.id===K.must))B.push(['back','رجّع ورقة الأرض','g'])}
  const endP=end?`<div class="kend"><h3>${K.over?'خلصت اللعبة!':'نتيجة الجولة'} · ${K.min===71?'محبوسة 71':'كونكان 51'}</h3>${K.over?`<p style="font-size:20px;font-weight:700;margin:0 0 8px">${K.over}</p>`:''}<table>${K.players.map((p,i)=>`<tr><td>${p.av} ${p.name}${p===K.winner?' 🏆':''}</td><td class="n">+${K.res[i]}</td><td class="n">${p.score}</td></tr>`).join('')}</table>${K.pairs?`<p style="margin:8px 0 0;font-weight:700">فريقك: ${K.players[0].score+K.players[2].score} · فريقهن: ${K.players[1].score+K.players[3].score}</p>`:''}
@@ -484,7 +483,15 @@ function konRender(){if(!K)return;if(KHUI.dragging){KHUI.pending=konRender;retur
   <div class="kme"><div class="hinfo"><span>بإيدك ${me.hand.length} ورقة</span><span class="${!me.opened&&HH.ready>=req(me)?'ok':''}">جاهز: ${HH.ready}${me.opened?'':' من '+req(me)}</span></div><span style="flex:1"></span><button class="ksort" data-k="snd" aria-label="الصوت">${muted?'🔇':'🔊'}</button><button class="ksort" data-k="sort">${K.sortBy==='rank'?'رتّب بالشكل':'رتّب بالرقم'}</button></div>
   <div class="hand2" id="khand">${HH.html}</div>
   ${B.length?`<div class="kact">${B.map(b=>`<button data-k="${b[0]}"${b[2]?' class="g"':''}>${b[1]}</button>`).join('')}</div>`:''}`;
- const hd=$('#khand');KHUI.fit(hd);KHUI.bindHand(hd,id=>{K.sel.has(id)?K.sel.delete(id):K.sel.add(id);konRender()},ids=>{K.order=ids;konRender()},g=>{K.sel=new Set(HH.groups[g].ids);konRender()})}
+ const hd=$('#khand');KHUI.fit(hd);KHUI.bindHand(hd,id=>{K.sel.has(id)?K.sel.delete(id):K.sel.add(id);konRender()},ids=>{K.order=ids;konRender()},g=>{K.sel=new Set(HH.groups[g].ids);konRender()},(id,r)=>konThrow(id,r))}
+function konThrow(id,r){const me=K.players[0];if(K.turn!==0||K.phase==='end'||K.phase==='wait')return;
+ if(K.phase==='draw'){K.msg='اسحب ورقة أول، بعدين ارمي';return konRender()}
+ if(K.pend.length){K.msg='أكّد نزلتك أو ألغيها أول';return konRender()}
+ if(K.must!=null&&K.must!==id&&me.hand.some(c=>c.id===K.must)){K.msg='لازم تنزّل ورقة الأرض اللي أخدتها';return konRender()}
+ if(K.must===id){K.msg='هاي ورقة الأرض، لازم تنزّلها أو ترجّعها';return konRender()}
+ const c=me.hand.find(x=>x.id===id);if(!c)return;
+ removeFrom(me,[c]);K.sel.delete(id);K.phase='wait';KHUI.fly(c,r,document.querySelector('[data-k=disc]'));
+ setTimeout(()=>{K.disc.push(c);sfx.card();if(!me.hand.length)return endRound(me);nextTurn()},300);konRender()}
 if(location.hash)route();
 }
 </script>

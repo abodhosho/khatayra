@@ -19,8 +19,9 @@
 .pc.jk{background:linear-gradient(160deg,#fff6d6,#ffd86b);color:#5b1f9c}
 .pc.jk .art{position:absolute;inset:16% 10% 16% 10%;border-radius:8px;background:url(icon.jpg) center/cover;border:2px solid #5b1f9c}
 .pc.jk .co b{font-size:calc(var(--w)*.2)}
-.pc.sel{transform:translateY(-14px);box-shadow:0 0 0 3px #f5c542,0 8px 14px rgba(0,0,0,.4)}
 .pc.nw{box-shadow:0 0 0 3px #6fd3ff,0 3px 6px rgba(0,0,0,.35)}
+.pc.sel,.pc.sel.nw{transform:translateY(-18px);box-shadow:0 0 0 3px #f5c542,0 8px 14px rgba(0,0,0,.4)}
+.pfly{position:fixed;z-index:60;margin:0!important;pointer-events:none;transition:transform .32s cubic-bezier(.3,.7,.3,1),opacity .32s}
 .pc.drag{z-index:20;transition:none;box-shadow:0 14px 24px rgba(0,0,0,.5)}
 .pc.mini{--w:30px;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.4)}
 .pc.mini .co b{font-size:12px}.pc.mini .co i{font-size:11px}.pc.mini .mid,.pc.mini .co.br{display:none}
@@ -114,7 +115,7 @@
     el.style.setProperty('--ov', Math.min(ov, w * .68) + 'px');
   }
   // سحب الورق لترتيبه: onTap(id) للتنقاية، onOrder(ids) لما يتغيّر الترتيب
-  function bindHand(el, onTap, onOrder, onGroup) {
+  function bindHand(el, onTap, onOrder, onGroup, onDouble) {
     if (!el || el._kh) return; el._kh = 1;
     let d = null;
     const clear = () => el.querySelectorAll('.pc').forEach(c => c.classList.remove('nb', 'gl', 'gr'));
@@ -140,13 +141,30 @@
     const end = e => {
       if (!d) return; const x = d; d = null; clear(); el.classList.remove('dragging'); KHUI.dragging = false;
       const fl = () => { if (KHUI.pending) { const f = KHUI.pending; KHUI.pending = null; f(); } };
-      if (!x.moved) { onTap(x.id); fl(); return; }
+      if (!x.moved) {
+        const now = Date.now();
+        if (onDouble && KHUI._lt && KHUI._lt.id === x.id && now - KHUI._lt.t < 380) { KHUI._lt = null; const r = x.c.getBoundingClientRect(); onDouble(x.id, r, x.c); fl(); return; }
+        KHUI._lt = { id: x.id, t: now }; onTap(x.id); fl(); return;
+      }
       const ids = [...el.querySelectorAll('.pc')].map(c => +c.dataset.c).filter(i => i !== x.id);
       ids.splice(x.k < 0 ? ids.length : x.k, 0, x.id); x.c.classList.remove('drag'); x.c.style.transform = '';
       onOrder(ids); fl();
     };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', () => { KHUI.dragging = false; if (d) { d.c.classList.remove('drag'); d.c.style.transform = ''; d = null; clear(); el.classList.remove('dragging'); } if (KHUI.pending) { const f = KHUI.pending; KHUI.pending = null; f(); } });
+  }
+
+  // ورقة بتطير من الإيد لعالأرض متل الرمية الحقيقية
+  function fly(c, from, to, cb) {
+    const ghost = document.createElement('div'); ghost.innerHTML = card(c); const g = ghost.firstChild;
+    g.classList.add('pfly'); g.style.left = from.left + 'px'; g.style.top = from.top + 'px'; g.style.setProperty('--w', from.width + 'px');
+    document.body.appendChild(g);
+    const t = to ? to.getBoundingClientRect() : { left: from.left, top: from.top - 200, width: from.width, height: from.height };
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      g.style.transform = `translate(${t.left + t.width / 2 - from.left - from.width / 2}px,${t.top + t.height / 2 - from.top - from.height / 2}px) rotate(${Math.random() * 30 - 15}deg)`;
+    }));
+    setTimeout(() => { g.remove(); }, 380);
+    if (cb) setTimeout(cb, 300);
   }
 
   // ---------- الطاولة حول اللاعبين ----------
@@ -183,5 +201,5 @@
     } catch (e) {}
   }
 
-  window.KHUI = { dragging: false, pending: null, card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
+  window.KHUI = { dragging: false, pending: null, fly, card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
 })();
