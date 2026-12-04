@@ -32,7 +32,7 @@
 .dzoom .slot .pc{--w:46px;opacity:.85}
 .dzoom .end{color:#cfe3d8;font:700 12px Tajawal,sans-serif;padding:0 4px}
 .pfly{position:fixed;z-index:60;margin:0!important;pointer-events:none;transition:transform .32s cubic-bezier(.3,.7,.3,1),opacity .32s}
-.pc.drag{z-index:20;transition:none;box-shadow:0 14px 24px rgba(0,0,0,.5)}
+.pc.drag{z-index:20;transition:none;opacity:.55;box-shadow:0 14px 24px rgba(0,0,0,.5)}
 .pc.mini{--w:30px;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.4)}
 .pc.mini .co b{font-size:12px}.pc.mini .co i{font-size:11px}.pc.mini .mid,.pc.mini .co.br{display:none}
 .pc.mini.jk .art{inset:auto 3px 3px 3px;height:45%;border-width:1px;border-radius:3px}
@@ -44,9 +44,9 @@
 .hand2 .pc{margin-left:calc(var(--ov,0px) * -1)}.hand2>.pc:first-child,.hand2>.grp2:first-child>.pc:first-child{margin-left:0}
 .grp2{display:flex;position:relative;transform:translateY(12px);margin:0 5px;padding-bottom:4px;border-bottom:3px solid #4ade80;border-radius:0 0 8px 8px}
 .grp2 .gv{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);background:#4ade80;color:#06301a;font:700 12px Tajawal,sans-serif;border-radius:99px;padding:1px 9px;white-space:nowrap;border:0;min-height:22px}
-.hand2.dragging .pc{transition:transform .1s}
+.hand2.dragging .pc{transition:transform .18s cubic-bezier(.3,.7,.3,1)}
 .hand2 .pc.nb{transform:translateY(-8px) scale(1.16);z-index:15;box-shadow:0 0 0 3px #6fd3ff,0 6px 12px rgba(0,0,0,.4)}
-.hand2 .pc.gl{transform:translateX(-14px)}.hand2 .pc.gr{transform:translateX(14px)}
+.hand2 .pc.gl{transform:translateX(calc(var(--gap,30px) * -.5))}.hand2 .pc.gr{transform:translateX(calc(var(--gap,30px) * .5))}
 .hinfo{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700}.hinfo span{background:rgba(0,0,0,.35);border-radius:99px;padding:3px 10px}.hinfo .ok{background:#4ade80;color:#06301a}
 .mrow{display:flex;direction:ltr}.mrow .pc+.pc{margin-left:-12px}
 .tbl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"top top top" "right mid left" "me me me";gap:8px}
@@ -168,18 +168,16 @@
       if (!d) return;
       const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
       if (!d.moved && Math.hypot(dx, dy) < 8) return;
-      if (!d.moved) { d.moved = true; KHUI.dragging = true; d.c.classList.add('drag'); el.classList.add('dragging'); const w = d.c.closest('.grp2'); if (w) w.style.zIndex = 30; }
-      d.c.style.transform = d.group ? `translate(${dx}px,${Math.min(-60, dy - 60)}px)` : `translate(${dx}px,${Math.min(-95, dy - 95)}px) scale(1.1)`;
+      if (!d.moved) { d.moved = true; KHUI.dragging = true; const cw = d.c.getBoundingClientRect().width; el.style.setProperty('--gap', (d.group ? cw * d.group.length * .7 : cw * .75) + 'px'); d.c.classList.add('drag'); el.classList.add('dragging'); const w = d.c.closest('.grp2'); if (w) w.style.zIndex = 30; }
+      d.c.style.transform = d.group ? `translate(${dx}px,${Math.min(-60, dy - 60)}px)` : `translate(${dx}px,${Math.min(-70, dy - 70)}px)`;
       const over = onDrop && !d.group ? meldAt(e.clientX, e.clientY - 60) : null;
       document.querySelectorAll('.ml.drop,.ml.nodrop').forEach(m => m.classList.remove('drop', 'nodrop'));
       d.m = over ? +over.dataset.m : null;
       if (over) { over.classList.add(canDrop && canDrop(d.id, d.m) ? 'drop' : 'nodrop'); unzoom(); clear(); d.k = -2; return; }
       const k = slot(e.clientX); if (k === d.k) return; d.k = k;
       clear(); const others = [...el.querySelectorAll('.pc')].filter(c => !d.ex.has(c));
-      if (!d.group) zoom(others, k, d.c);
+
       others.forEach((c, i) => c.classList.add(i < k ? 'gl' : 'gr'));
-      if (others[k - 1]) { others[k - 1].classList.remove('gl'); others[k - 1].classList.add('nb'); }
-      if (others[k]) { others[k].classList.remove('gr'); others[k].classList.add('nb'); }
     });
     const end = e => {
       if (!d) return; const x = d; d = null; clear(); unzoom(); el.classList.remove('dragging'); KHUI.dragging = false;
