@@ -435,6 +435,8 @@ function konClick(e){
  const k=t.dataset.k;
  if(k==='sort'){K.sortBy=K.sortBy==='rank'?'suit':'rank';K.order=KHUI.sorted(me.hand,K.sortBy);return konRender()}
  if(k==='again')return konDeal();
+ if(k==='home'){if(location.hash)history.back();else goHome();return}
+ if(k==='emo'){document.body.classList.toggle('showr');return}
  if(k==='snd'){muted=!muted;return konRender()}
  if(k==='setup'){K=null;return konSetup()}
  if(!my)return;
@@ -493,9 +495,9 @@ function konRender(){if(!K)return;if(KHUI.dragging){KHUI.pending=konRender;retur
  const prevR=K.snap&&K.snap.round===K.id?KHUI.rects($('#khand')):null;K.HH=HH;
  const can=my&&K.phase==='play',useSel=K.sel.size>=3,selV=useSel?(KHUI.an(me.hand.filter(c=>K.sel.has(c.id)))||{value:0}).value:0,shown=(useSel?selV:HH.ready)+pendSum(),need=me.opened?0:req(me);
  $('#board').innerHTML=`${endP}<div class="kfelt">${tbl}</div>${pend}
-  <div class="kme"><div class="hinfo"><span>بإيدك ${me.hand.length} ورقة</span><span class="${!me.opened&&HH.ready>=req(me)?'ok':''}">جاهز: ${HH.ready}${me.opened?'':' من '+req(me)}</span></div><span style="flex:1"></span><button class="ksort" data-k="snd" aria-label="الصوت">${muted?'🔇':'🔊'}</button><button class="ksort" data-k="sort">${K.sortBy==='rank'?'رتّب بالشكل':'رتّب بالرقم'}</button></div>
+  <div class="kctl"><div class="kme"><button class="lonly" data-k="home" aria-label="رجوع">→</button><button class="lonly" data-k="emo" aria-label="الإيموجيات">😀</button><div class="hinfo"><span>بإيدك ${me.hand.length} ورقة</span><span class="${!me.opened&&HH.ready>=req(me)?'ok':''}">جاهز: ${HH.ready}${me.opened?'':' من '+req(me)}</span></div><span style="flex:1"></span><button class="ksort" data-k="snd" aria-label="الصوت">${muted?'🔇':'🔊'}</button><button class="ksort" data-k="sort">${K.sortBy==='rank'?'رتّب بالشكل':'رتّب بالرقم'}</button></div>
+  ${can?`<div class="kbar"><span class="ksum${shown>=need?' ok':''}">المجموع <b>${shown}</b>${me.opened?'':' / '+need}</span><button class="kgo" data-k="${useSel?'meld':'meldall'}"${(useSel?selV:HH.ready)?'':' disabled'}>${useSel?'انزل المنقّى':'انزل'}</button></div>`:''}</div>
   <div class="hand2" id="khand">${HH.html}</div>
-  ${can?`<div class="kbar"><span class="ksum${shown>=need?' ok':''}">المجموع <b>${shown}</b>${me.opened?'':' / '+need}</span><button class="kgo" data-k="${useSel?'meld':'meldall'}"${(useSel?selV:HH.ready)?'':' disabled'}>${useSel?'انزل المنقّى':'انزل'}</button></div>`:''}
   ${B.length?`<div class="kact">${B.map(b=>`<button data-k="${b[0]}"${b[2]?' class="g"':''}>${b[1]}</button>`).join('')}</div>`:''}`;
  const now={round:K.id,counts:K.players.map((p,i)=>p.hand.length+(i===0?K.pend.reduce((a,g)=>a+g.length,0):0)),top:top?top.id:null,topCard:top,discN:K.disc.length,thrower:(K.turn+K.n-1)%K.n};
  KHUI.diff(K.snap,now,0);K.snap=now;

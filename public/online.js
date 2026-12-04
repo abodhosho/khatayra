@@ -165,10 +165,10 @@
     const prevR = lastRound === V.round ? KHUI.rects($('#ohand')) : null; lastRound = V.round; lastHH = HH;
     const can = my && V.phase === 'play', useSel = sel.size >= 3, selC = V.hand.filter(c => sel.has(c.id)), selV = useSel ? (KHUI.an(selC) || { value: 0 }).value : 0, pendV = V.pend.reduce((a, g) => a + val(g), 0), shown = (useSel ? selV : HH.ready) + pendV, need = meP.opened ? 0 : V.req;
     box().innerHTML = `${endP}<div class="kfelt">${tbl}</div>${pend}
-      <div class="kme"><div class="hinfo"><span>بإيدك ${V.hand.length} ورقة</span><span class="${!meP.opened && HH.ready >= V.req ? 'ok' : ''}">جاهز: ${HH.ready}${meP.opened ? '' : ' من ' + V.req}</span></div><span style="flex:1"></span>
+      <div class="kctl"><div class="kme"><button class="lonly" data-k="home" aria-label="رجوع">→</button><button class="lonly" data-k="emo" aria-label="الإيموجيات">😀</button><div class="hinfo"><span>بإيدك ${V.hand.length} ورقة</span><span class="${!meP.opened && HH.ready >= V.req ? 'ok' : ''}">جاهز: ${HH.ready}${meP.opened ? '' : ' من ' + V.req}</span></div><span style="flex:1"></span>
         <button class="ksort" data-k="snd">${muted() ? '🔇' : '🔊'}</button><button class="ksort" data-k="sort">${sortBy === 'rank' ? 'رتّب بالشكل' : 'رتّب بالرقم'}</button></div>
+      ${can ? `<div class="kbar"><span class="ksum${shown >= need ? ' ok' : ''}">المجموع <b>${shown}</b>${meP.opened ? '' : ' / ' + need}</span><button class="kgo" data-k="${useSel ? 'meld' : 'meldall'}"${(useSel ? selV : HH.ready) ? '' : ' disabled'}>${useSel ? 'انزل المنقّى' : 'انزل'}</button></div>` : ''}</div>
       <div class="hand2" id="ohand">${HH.html}</div>
-      ${can ? `<div class="kbar"><span class="ksum${shown >= need ? ' ok' : ''}">المجموع <b>${shown}</b>${meP.opened ? '' : ' / ' + need}</span><button class="kgo" data-k="${useSel ? 'meld' : 'meldall'}"${(useSel ? selV : HH.ready) ? '' : ' disabled'}>${useSel ? 'انزل المنقّى' : 'انزل'}</button></div>` : ''}
       ${B.length ? `<div class="kact">${B.map(b => `<button data-k="${b[0]}"${b[2] ? ' class="g"' : ''}>${b[1]}</button>`).join('')}</div>` : ''}`;
     const hd = $('#ohand'); KHUI.fit(hd); KHUI.flip(hd, prevR);
     KHUI.bindHand(hd, id => { sel.has(id) ? sel.delete(id) : sel.add(id); gameView(); }, ids => { order = ids; gameView(); }, g => { sel = new Set(HH.groups[g].ids); gameView(); }, (id, r) => {
@@ -193,6 +193,8 @@
     if (k === 'sort') { sortBy = sortBy === 'rank' ? 'suit' : 'rank'; order = KHUI.sorted(V.hand, sortBy); return gameView(); }
     if (k === 'snd') { store.set('kh_mute', muted() ? null : '1'); return gameView(); }
     if (k === 'leave') return send({ t: 'leave' });
+    if (k === 'home') { if (location.hash) history.back(); return; }
+    if (k === 'emo') { document.body.classList.toggle('showr'); return; }
     if (k === 'meldall') {
       const gs = (lastHH ? lastHH.groups : []).map(g => g.ids.map(id => V.hand.find(c => c.id === id))).filter(g => g.every(Boolean));
       const tot = gs.reduce((a, g) => a + (KHUI.an(g) || { value: 0 }).value, 0) + V.pend.reduce((a, g) => a + val(g), 0);
