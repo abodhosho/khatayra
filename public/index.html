@@ -133,7 +133,7 @@ header.top p{margin:0;color:var(--mute);font-size:15px}
 .kst{text-align:center;font-weight:700;font-size:15px;margin:4px 0}
 .kmsg{color:var(--gold);text-align:center;font-weight:700;min-height:20px;font-size:14px}
 .kfelt .kst,.kfelt .kmsg{text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.8)}
-.kfelt{margin-top:10px;border-radius:26px;padding:10px;min-height:340px;display:flex;flex-direction:column;border:6px solid #5b3a22;box-shadow:inset 0 0 40px rgba(0,0,0,.55),0 8px 0 rgba(0,0,0,.3);background:linear-gradient(rgba(10,40,28,.35),rgba(10,40,28,.55)),url(bg.jpg) center 18%/cover}
+.kfelt{margin-top:10px;border-radius:26px;padding:10px;min-height:340px;display:flex;flex-direction:column;border:6px solid #5b3a22;box-shadow:inset 0 0 40px rgba(0,0,0,.55),0 8px 0 rgba(0,0,0,.3);background:radial-gradient(120% 90% at 50% 40%,#2f8a5f,#1d6a46 55%,#124a31);background-image:radial-gradient(120% 90% at 50% 40%,#2f8a5f,#1d6a46 55%,#124a31),repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 2px,transparent 2px 5px)}
 .ktable{background:rgba(0,0,0,.35);border-radius:16px;padding:8px;flex:1;display:flex;flex-wrap:wrap;gap:6px;min-height:60px;max-height:230px;overflow:auto;margin-top:6px}
 .kmeld{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:rgba(255,255,255,.07);border-radius:10px;padding:4px 6px;border:2px solid transparent}
 .kmeld.sel{border-color:var(--gold);background:rgba(245,197,66,.2)}.kmeld small{font-size:10px;color:var(--mute)}
@@ -479,12 +479,12 @@ function konRender(){if(!K)return;const me=K.players[0],end=K.phase==='end',my=K
   if(K.must!=null&&!K.pend.length&&!K.didMeld&&me.hand.some(c=>c.id===K.must))B.push(['back','رجّع ورقة الأرض','g'])}
  const endP=end?`<div class="kend"><h3>${K.over?'خلصت اللعبة!':'نتيجة الجولة'} · ${K.min===71?'محبوسة 71':'كونكان 51'}</h3>${K.over?`<p style="font-size:20px;font-weight:700;margin:0 0 8px">${K.over}</p>`:''}<table>${K.players.map((p,i)=>`<tr><td>${p.av} ${p.name}${p===K.winner?' 🏆':''}</td><td class="n">+${K.res[i]}</td><td class="n">${p.score}</td></tr>`).join('')}</table>${K.pairs?`<p style="margin:8px 0 0;font-weight:700">فريقك: ${K.players[0].score+K.players[2].score} · فريقهن: ${K.players[1].score+K.players[3].score}</p>`:''}
   <p style="font-size:13px;color:#5b6b60;margin:8px 0 0">الأقل نقاط هو الأشطر. اللعبة بتخلص لما ${K.pairs?'فريق':'حدا'} يوصل ${K.min===71?771:551}.</p><div class="kact"><button data-k="again">${K.over?'لعبة جديدة':'جولة جديدة'}</button><button class="g" data-k="setup">غيّر عدد اللاعبين</button></div></div>`:'';
- const hand=KHUI.arrange(me.hand,K.order||[]);
+ const hand=KHUI.arrange(me.hand,K.order||[]),HH=KHUI.hand(hand,{sel:K.sel,newId:K.newId});
  $('#board').innerHTML=`${endP}<div class="kfelt">${tbl}</div>${pend}
-  <div class="kme"><b>${me.opened?'نازل ✓':'نزولك: '+req(me)}</b><button class="ksort" data-k="snd" aria-label="الصوت">${muted?'🔇':'🔊'}</button><button class="ksort" data-k="sort">${K.sortBy==='rank'?'رتّب بالشكل':'رتّب بالرقم'}</button></div>
-  <div class="hand2" id="khand">${hand.map(c=>cardH(c,'',K.sel.has(c.id),c.id===K.newId,true)).join('')}</div>
+  <div class="kme"><div class="hinfo"><span>بإيدك ${me.hand.length} ورقة</span><span class="${!me.opened&&HH.ready>=req(me)?'ok':''}">جاهز: ${HH.ready}${me.opened?'':' من '+req(me)}</span></div><span style="flex:1"></span><button class="ksort" data-k="snd" aria-label="الصوت">${muted?'🔇':'🔊'}</button><button class="ksort" data-k="sort">${K.sortBy==='rank'?'رتّب بالشكل':'رتّب بالرقم'}</button></div>
+  <div class="hand2" id="khand">${HH.html}</div>
   ${B.length?`<div class="kact">${B.map(b=>`<button data-k="${b[0]}"${b[2]?' class="g"':''}>${b[1]}</button>`).join('')}</div>`:''}`;
- const hd=$('#khand');KHUI.fit(hd);KHUI.bindHand(hd,id=>{K.sel.has(id)?K.sel.delete(id):K.sel.add(id);konRender()},ids=>{K.order=ids;konRender()})}
+ const hd=$('#khand');KHUI.fit(hd);KHUI.bindHand(hd,id=>{K.sel.has(id)?K.sel.delete(id):K.sel.add(id);konRender()},ids=>{K.order=ids;konRender()},g=>{K.sel=new Set(HH.groups[g].ids);konRender()})}
 if(location.hash)route();
 }
 </script>

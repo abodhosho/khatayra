@@ -151,14 +151,14 @@
         <p style="font-size:13px;color:#5b6b60;margin:8px 0 0">الأقل نقاط هو الأشطر. اللعبة بتخلص عند ${V.limit}.</p>
         <div class="kact"><button data-k="again">${V.over ? 'لعبة جديدة' : 'جولة جديدة'}</button><button class="g" data-k="leave">اطلع من الطاولة</button></div></div>`;
     }
-    const hand = KHUI.arrange(V.hand, order);
+    const hand = KHUI.arrange(V.hand, order), HH = KHUI.hand(hand, { sel, newId: V.newId });
     box().innerHTML = `${endP}<div class="kfelt">${tbl}</div>${pend}
-      <div class="kme"><b>${meP.opened ? 'نازل ✓' : 'نزولك: ' + V.req}</b>
+      <div class="kme"><div class="hinfo"><span>بإيدك ${V.hand.length} ورقة</span><span class="${!meP.opened && HH.ready >= V.req ? 'ok' : ''}">جاهز: ${HH.ready}${meP.opened ? '' : ' من ' + V.req}</span></div><span style="flex:1"></span>
         <button class="ksort" data-k="snd">${muted() ? '🔇' : '🔊'}</button><button class="ksort" data-k="sort">${sortBy === 'rank' ? 'رتّب بالشكل' : 'رتّب بالرقم'}</button></div>
-      <div class="hand2" id="ohand">${hand.map(c => cardH(c, '', sel.has(c.id), c.id === V.newId, true)).join('')}</div>
+      <div class="hand2" id="ohand">${HH.html}</div>
       ${B.length ? `<div class="kact">${B.map(b => `<button data-k="${b[0]}"${b[2] ? ' class="g"' : ''}>${b[1]}</button>`).join('')}</div>` : ''}`;
     const hd = $('#ohand'); KHUI.fit(hd);
-    KHUI.bindHand(hd, id => { sel.has(id) ? sel.delete(id) : sel.add(id); gameView(); }, ids => { order = ids; gameView(); });
+    KHUI.bindHand(hd, id => { sel.has(id) ? sel.delete(id) : sel.add(id); gameView(); }, ids => { order = ids; gameView(); }, g => { sel = new Set(HH.groups[g].ids); gameView(); });
   }
   function click(e) {
     const t = e.target.closest('[data-c],[data-m],[data-k]'); if (!t || !V) return;

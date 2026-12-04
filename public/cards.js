@@ -26,15 +26,22 @@
 .pc.mini .co b{font-size:12px}.pc.mini .co i{font-size:11px}.pc.mini .mid,.pc.mini .co.br{display:none}
 .pc.mini.jk .art{inset:auto 3px 3px 3px;height:45%;border-width:1px;border-radius:3px}
 .pc.big{--w:64px}
-.pback{flex:none;width:64px;aspect-ratio:5/7.2;border-radius:8px;border:3px solid #fff;background:radial-gradient(circle at 50% 50%,#f5c542 0 14%,transparent 15%),repeating-linear-gradient(45deg,#8b1e2d 0 6px,#a8283a 6px 12px);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.pback{flex:none;width:64px;aspect-ratio:5/7.2;border-radius:8px;border:3px solid #fff;outline:2px solid #5b1f9c;outline-offset:-6px;background:url(icon.jpg) center 30%/cover #5b1f9c;box-shadow:0 4px 0 rgba(0,0,0,.3)}
 .hand2{position:relative;display:flex;justify-content:center;direction:ltr;padding:18px 4px 6px;min-height:110px}
 .hand2 .pc{--w:var(--hw,58px)}
-.hand2 .pc+.pc{margin-left:calc(var(--ov,0px) * -1)}
+.hand2{align-items:flex-start;padding-bottom:26px}
+.hand2 .pc{margin-left:calc(var(--ov,0px) * -1)}.hand2>.pc:first-child,.hand2>.grp2:first-child>.pc:first-child{margin-left:0}
+.grp2{display:flex;position:relative;transform:translateY(12px);margin:0 5px;padding-bottom:4px;border-bottom:3px solid #4ade80;border-radius:0 0 8px 8px}
+.grp2 .gv{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);background:#4ade80;color:#06301a;font:700 12px Tajawal,sans-serif;border-radius:99px;padding:1px 9px;white-space:nowrap;border:0;min-height:22px}
+.hand2.dragging .pc{transition:transform .1s}
+.hand2 .pc.nb{transform:translateY(-8px) scale(1.16);z-index:15;box-shadow:0 0 0 3px #6fd3ff,0 6px 12px rgba(0,0,0,.4)}
+.hand2 .pc.gl{transform:translateX(-9px)}.hand2 .pc.gr{transform:translateX(9px)}
+.hinfo{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:700}.hinfo span{background:rgba(0,0,0,.35);border-radius:99px;padding:3px 10px}.hinfo .ok{background:#4ade80;color:#06301a}
 .mrow{display:flex;direction:ltr}.mrow .pc+.pc{margin-left:-12px}
 .tbl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"top top top" "right mid left" "me me me";gap:8px}
 .tbl.two .tz-r,.tbl.two .tz-l{display:none}.tbl.two{grid-template-areas:"top top top" "mid mid mid" "me me me"}
 .tbl.three .tz-t{display:none}
-.tz{background:rgba(0,0,0,.42);border-radius:14px;padding:6px;border:2px solid transparent;min-height:58px;backdrop-filter:blur(2px)}
+.tz{background:rgba(0,0,0,.22);border-radius:14px;padding:6px;border:2px solid transparent;min-height:58px;backdrop-filter:blur(2px)}
 .tz.on{border-color:#f5c542;box-shadow:0 0 0 3px rgba(245,197,66,.25)}
 .tz-t{grid-area:top}.tz-r{grid-area:right}.tz-l{grid-area:left}.tz-m{grid-area:me}.tmid{grid-area:mid}
 .tzh{display:flex;align-items:center;gap:6px;font-size:12px;color:#cfe3d8;margin-bottom:4px}
@@ -63,6 +70,30 @@
     return `<${tag} class="${cls.join(' ')}${red ? ' red' : ''}"${attr} aria-label="${r} ${SU[c.s]}"><span class="co"><b>${r}</b><i>${s}</i></span>${mid}<span class="co br"><b>${r}</b><i>${s}</i></span></${tag}>`;
   }
 
+  // ---------- قوانين النزلة (للعرض، السيرفر هو الحكم) ----------
+  const posVal = p => p === 1 ? 1 : p === 14 ? 11 : p >= 11 ? 10 : p;
+  function asSet(cs) { if (cs.length < 3 || cs.length > 4) return null; const re = cs.filter(c => !c.j); if (re.length < 2) return null; const r = re[0].r;
+    if (re.some(c => c.r !== r) || new Set(re.map(c => c.s)).size !== re.length) return null; return { value: (r === 1 ? 11 : r >= 11 ? 10 : r) * cs.length }; }
+  function asRun(cs) { if (cs.length < 3 || cs.length > 14) return null; const re = cs.filter(c => !c.j); if (re.length < 2) return null; const s = re[0].s; if (re.some(c => c.s !== s)) return null;
+    for (const hi of [false, true]) { const mn = hi ? 2 : 1, mx = hi ? 14 : 13, P = c => c.r === 1 && hi ? 14 : c.r; const ps = re.map(P).sort((a, b) => a - b);
+      if (new Set(ps).size !== ps.length) continue; let lo = ps[0], top = ps[ps.length - 1]; if (top - lo + 1 > cs.length) continue;
+      const extra = cs.length - (top - lo + 1), up = Math.min(extra, mx - top); top += up; lo -= extra - up; if (lo < mn) continue;
+      let v = 0; for (let p = lo; p <= top; p++) v += posVal(p); return { value: v }; } return null; }
+  const an = cs => asSet(cs) || asRun(cs);
+  // الإيد: الورق اللي جنب بعض وبيعمل نزلة بينزل لتحت شوي وبيبيّن قيمته
+  function hand(cards, o) {
+    o = o || {}; const groups = []; let i = 0;
+    while (i < cards.length) { let best = -1; for (let j = Math.min(cards.length - 1, i + 13); j >= i + 2; j--) if (an(cards.slice(i, j + 1))) { best = j; break; }
+      if (best >= 0) { const g = cards.slice(i, best + 1); groups.push({ from: i, to: best, ids: g.map(c => c.id), value: an(g).value }); i = best + 1; } else i++; }
+    let h = '', gi = 0;
+    for (let k = 0; k < cards.length; k++) {
+      const g = groups[gi], c = cards[k], html = card(c, { sel: o.sel && o.sel.has(c.id), nw: c.id === o.newId, btn: true });
+      if (g && k === g.from) h += `<span class="grp2">`;
+      h += html;
+      if (g && k === g.to) { h += `<button class="gv" data-g="${gi}">${g.value} ✓</button></span>`; gi++; }
+    }
+    return { html: h, groups, ready: groups.reduce((s, g) => s + g.value, 0) };
+  }
   // ---------- ترتيب الإيد (بيحفظ ترتيبك إنت) ----------
   function arrange(hand, order) {
     const byId = new Map(hand.map(c => [c.id, c])), out = [];
@@ -76,38 +107,45 @@
   }
   function fit(el) { // بيراكب الورق حسب عرض الشاشة
     if (!el) return;
-    const n = el.children.length; if (!n) return;
-    const W = el.clientWidth - 8, w = Math.min(64, Math.max(46, W / 7.2));
+    const n = el.querySelectorAll('.pc').length; if (!n) return;
+    const W = el.clientWidth - 8 - el.querySelectorAll('.grp2').length * 10, w = Math.min(64, Math.max(46, W / 7.2));
     el.style.setProperty('--hw', w + 'px');
     const ov = n > 1 ? Math.max(0, (n * w - W) / (n - 1)) : 0;
     el.style.setProperty('--ov', Math.min(ov, w * .68) + 'px');
   }
   // سحب الورق لترتيبه: onTap(id) للتنقاية، onOrder(ids) لما يتغيّر الترتيب
-  function bindHand(el, onTap, onOrder) {
+  function bindHand(el, onTap, onOrder, onGroup) {
     if (!el || el._kh) return; el._kh = 1;
     let d = null;
+    const clear = () => el.querySelectorAll('.pc').forEach(c => c.classList.remove('nb', 'gl', 'gr'));
+    const slot = x => { let k = 0; for (const c of el.querySelectorAll('.pc')) { if (c === d.c) continue; const r = c.getBoundingClientRect(); if (x > r.left + r.width / 2) k++; } return k; };
+    el.addEventListener('click', e => { const g = e.target.closest('[data-g]'); if (g && onGroup) onGroup(+g.dataset.g); });
     el.addEventListener('pointerdown', e => {
       const c = e.target.closest('.pc'); if (!c || !el.contains(c)) return;
-      d = { c, x0: e.clientX, y0: e.clientY, moved: false, id: +c.dataset.c };
+      d = { c, x0: e.clientX, y0: e.clientY, moved: false, id: +c.dataset.c, k: -1 };
       try { c.setPointerCapture(e.pointerId); } catch (x) {}
     });
     el.addEventListener('pointermove', e => {
       if (!d) return;
       const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
       if (!d.moved && Math.hypot(dx, dy) < 8) return;
-      d.moved = true; d.c.classList.add('drag');
-      d.c.style.transform = `translate(${dx}px,${Math.min(0, dy)}px)`;
+      if (!d.moved) { d.moved = true; d.c.classList.add('drag'); el.classList.add('dragging'); const w = d.c.closest('.grp2'); if (w) w.style.zIndex = 30; }
+      d.c.style.transform = `translate(${dx}px,${Math.min(-10, dy)}px) scale(1.08)`;
+      const k = slot(e.clientX); if (k === d.k) return; d.k = k;
+      clear(); const others = [...el.querySelectorAll('.pc')].filter(c => c !== d.c);
+      others.forEach((c, i) => c.classList.add(i < k ? 'gl' : 'gr'));
+      if (others[k - 1]) { others[k - 1].classList.remove('gl'); others[k - 1].classList.add('nb'); }
+      if (others[k]) { others[k].classList.remove('gr'); others[k].classList.add('nb'); }
     });
     const end = e => {
-      if (!d) return; const x = d; d = null;
+      if (!d) return; const x = d; d = null; clear(); el.classList.remove('dragging');
       if (!x.moved) { onTap(x.id); return; }
-      const cards = [...el.querySelectorAll('.pc')], ids = cards.map(c => +c.dataset.c).filter(i => i !== x.id);
-      let k = 0; for (const c of cards) { if (c === x.c) continue; const r = c.getBoundingClientRect(); if (e.clientX > r.left + r.width / 2) k++; }
-      ids.splice(k, 0, x.id); x.c.classList.remove('drag'); x.c.style.transform = '';
+      const ids = [...el.querySelectorAll('.pc')].map(c => +c.dataset.c).filter(i => i !== x.id);
+      ids.splice(x.k < 0 ? ids.length : x.k, 0, x.id); x.c.classList.remove('drag'); x.c.style.transform = '';
       onOrder(ids);
     };
     el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', e => { if (d) { d.c.classList.remove('drag'); d.c.style.transform = ''; d = null; } });
+    el.addEventListener('pointercancel', () => { if (d) { d.c.classList.remove('drag'); d.c.style.transform = ''; d = null; clear(); el.classList.remove('dragging'); } });
   }
 
   // ---------- الطاولة حول اللاعبين ----------
@@ -144,5 +182,5 @@
     } catch (e) {}
   }
 
-  window.KHUI = { card, arrange, sorted, fit, bindHand, table, speak, esc };
+  window.KHUI = { card, hand, an, arrange, sorted, fit, bindHand, table, speak, esc };
 })();
